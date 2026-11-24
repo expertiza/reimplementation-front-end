@@ -51,15 +51,21 @@ const Icon: React.FC<{
   alt?: string;
   className?: string;
   style?: React.CSSProperties;
-}> = memo(({ name, size = 16, alt, className, style }) => (
-  <img
-    src={assetUrl(ICONS[name])}
+}> = memo(({ size = 16, alt, className, style, name }) => (
+  // Inline SVG: the old PNG asset (assets/images/info-icon-16.png) is not in the repo
+  <svg
     width={size}
     height={size}
-    alt={alt ?? name}
+    viewBox="0 0 16 16"
+    role="img"
+    aria-label={alt ?? name}
     className={className}
     style={{ verticalAlign: "middle", ...style }}
-  />
+  >
+    <circle cx="8" cy="8" r="7" fill="#0d6efd" />
+    <circle cx="8" cy="4.6" r="1" fill="#fff" />
+    <rect x="7.1" y="6.8" width="1.8" height="5.2" rx="0.9" fill="#fff" />
+  </svg>
 ));
 Icon.displayName = "Icon";
 
