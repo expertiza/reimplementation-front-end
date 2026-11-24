@@ -114,25 +114,7 @@ const Participants: React.FC<IModel> = ({ type, id }) => {
             <hr />
           </Row>
           <Row>
-            <Col className="d-flex justify-content-end gap-2">
-              {assignmentId && (
-                <>
-                  <Button
-                    className="btn btn-md"
-                    variant="outline-secondary"
-                    onClick={() => setShowImportModal(true)}
-                  >
-                    Import CSV
-                  </Button>
-                  <Button
-                    className="btn btn-md"
-                    variant="outline-secondary"
-                    onClick={() => setShowExportModal(true)}
-                  >
-                    Export CSV
-                  </Button>
-                </>
-              )}
+            <Col md={{ span: 1, offset: 11 }}>
               <Button className="btn btn-md" variant="success" onClick={() => navigate("new")}>
                 <img src="/assets/icons/add-participant-24.png" alt="Add" width="16" height="16" />{" "}
                 Add
@@ -145,6 +127,35 @@ const Participants: React.FC<IModel> = ({ type, id }) => {
               />
             )}
           </Row>
+          {assignmentId && (
+            <Row className="mb-2">
+              <Col>
+                <span style={{ fontSize: "0.95rem", color: "#7b5b44" }}>
+                  <a
+                    href="#import-participants"
+                    style={{ color: "inherit", textDecoration: "none" }}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      setShowImportModal(true);
+                    }}
+                  >
+                    Import participants
+                  </a>
+                  <span className="mx-2">|</span>
+                  <a
+                    href="#export-participants"
+                    style={{ color: "inherit", textDecoration: "none" }}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      setShowExportModal(true);
+                    }}
+                  >
+                    Export participants
+                  </a>
+                </span>
+              </Col>
+            </Row>
+          )}
           <Row>
             <Table
               data={tableData}
