@@ -233,6 +233,45 @@ describe("ImportModal", () => {
     expect(postCall![0].url).toBe("/import/AssignmentParticipant");
   });
 
+  it("offers create-missing-users only when supported and sends it when ticked", async () => {
+    const user = userEvent.setup();
+    const sendImportSpy = vi.fn();
+    mockUseAPI.mockReturnValue(
+      makeUseAPIResult({
+        data: { data: { ...IMPORT_METADATA, supports_user_creation: true } },
+        sendRequest: sendImportSpy,
+      })
+    );
+
+    await act(async () => {
+      render(<ImportModal show={true} onHide={onHide} modelClass="AssignmentParticipant" />);
+    });
+    await user.click(await screen.findByLabelText(/Create accounts for usernames/i));
+
+    const fakeFile = { name: "roster.csv", text: vi.fn().mockResolvedValue("email\nuser1@example.com") };
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText(/CSV file/i), { target: { files: [fakeFile] as any } });
+    });
+    await act(async () => {
+      await user.click(screen.getByRole("button", { name: /^import$/i }));
+    });
+    await act(async () => {
+      await user.click(await screen.findByRole("button", { name: /confirm & import/i }));
+    });
+
+    const postCall = sendImportSpy.mock.calls.find(([cfg]) => cfg?.data instanceof FormData);
+    expect((postCall![0].data as FormData).get("create_missing_users")).toBe("true");
+  });
+
+  it("hides the create-accounts option when the backend does not support it", async () => {
+    mockUseAPI.mockReturnValue(makeUseAPIResult({ data: { data: IMPORT_METADATA } }));
+    await act(async () => {
+      render(<ImportModal show={true} onHide={onHide} modelClass="Team" />);
+    });
+    await screen.findByText(/Mandatory fields/i);
+    expect(screen.queryByLabelText(/Create accounts for usernames/i)).toBeNull();
+  });
+
   it("calls onHide when cancel is clicked", async () => {
     mockUseAPI.mockReturnValue(makeUseAPIResult({ data: { data: IMPORT_METADATA } }));
 

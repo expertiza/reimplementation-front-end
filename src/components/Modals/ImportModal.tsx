@@ -117,6 +117,9 @@ const ImportModal: React.FC<ImportModalProps> = ({ show, onHide, modelClass, ext
   const [optionalFields, setOptionalFields] = useState<string[]>([]);
   const [externalFields, setExternalFields] = useState<string[]>([]);
   const [duplicateActions, setDuplicateActions] = useState<string[]>([]);
+  // Backend says whether unknown usernames can be turned into new accounts (opt-in)
+  const [supportsUserCreation, setSupportsUserCreation] = useState<boolean>(false);
+  const [createMissingUsers, setCreateMissingUsers] = useState<boolean>(false);
 
   /* CSV parsing & selection state */
   const [csvFirstLine, setCsvFirstLine] = useState<string[]>([]);
@@ -154,6 +157,7 @@ const ImportModal: React.FC<ImportModalProps> = ({ show, onHide, modelClass, ext
     if (show) {
       setStatus("");
       setServerMessage(null);
+      setCreateMissingUsers(false);
       setFile(null);
       setUseHeader(true);
       fetchConfig();
@@ -189,6 +193,7 @@ const ImportModal: React.FC<ImportModalProps> = ({ show, onHide, modelClass, ext
     setOptionalFields(data.optional_fields);
     setExternalFields(data.external_fields);
     setDuplicateActions(data.available_actions_on_dup);
+    setSupportsUserCreation(Boolean(data.supports_user_creation));
 
     setAvailableFields([
       ...data.mandatory_fields,
@@ -273,6 +278,10 @@ const ImportModal: React.FC<ImportModalProps> = ({ show, onHide, modelClass, ext
 
       if (duplicateAction) {
         formData.append("dup_action", duplicateAction);
+      }
+
+      if (supportsUserCreation && createMissingUsers) {
+        formData.append("create_missing_users", "true");
       }
 
       if (!useHeader) {
@@ -532,6 +541,28 @@ const ImportModal: React.FC<ImportModalProps> = ({ show, onHide, modelClass, ext
                   })}
                 </Col>
               </Row>
+
+              {/* ---------------------------------------------------------
+               * CREATE MISSING USERS (only for imports that support it)
+               * --------------------------------------------------------- */}
+              {supportsUserCreation && (
+                <Row className="mb-3">
+                  <Col>
+                    <Form.Check
+                      type="checkbox"
+                      id="create-missing-users"
+                      style={TABLE_TEXT}
+                      checked={createMissingUsers}
+                      onChange={(e) => setCreateMissingUsers(e.target.checked)}
+                      label="Create accounts for usernames that do not exist yet"
+                    />
+                    <div style={{ ...STANDARD_TEXT, fontSize: 12, color: "#666" }}>
+                      Rows for new usernames must include name and email. New accounts are students
+                      with a random password (they need to reset it); no email is sent.
+                    </div>
+                  </Col>
+                </Row>
+              )}
 
               {/* STATUS SECTION */}
               {status && (
