@@ -18,6 +18,21 @@ import { participantColumns as PARPTICIPANT_COLUMNS } from "./participantColumns
  * @author Atharva Thorve on October, 2023
  */
 
+// Same look as the "Import users | Export users" links on the Users page
+const toolbarLink: React.CSSProperties = {
+  fontFamily: "verdana, arial, helvetica, sans-serif",
+  fontSize: "13px",
+  lineHeight: "30px",
+  color: "#8b5e3c",
+  background: "transparent",
+  border: "none",
+  padding: 0,
+  margin: 0,
+  cursor: "pointer",
+  textDecoration: "none",
+};
+const pipe: React.CSSProperties = { margin: "0 8px", color: "#8b5e3c" };
+
 interface IModel {
   type: "student_tasks" | "courses" | "assignments";
   id: Number;
@@ -114,6 +129,17 @@ const Participants: React.FC<IModel> = ({ type, id }) => {
             <hr />
           </Row>
           <Row>
+            {assignmentId && (
+              <Col>
+                <button style={toolbarLink} onClick={() => setShowImportModal(true)}>
+                  Import participants
+                </button>
+                <span style={pipe}>|</span>
+                <button style={toolbarLink} onClick={() => setShowExportModal(true)}>
+                  Export participants
+                </button>
+              </Col>
+            )}
             <Col md={{ span: 1, offset: 11 }}>
               <Button className="btn btn-md" variant="success" onClick={() => navigate("new")}>
                 <img src="/assets/icons/add-participant-24.png" alt="Add" width="16" height="16" />{" "}
@@ -127,35 +153,6 @@ const Participants: React.FC<IModel> = ({ type, id }) => {
               />
             )}
           </Row>
-          {assignmentId && (
-            <Row className="mb-2">
-              <Col>
-                <span style={{ fontSize: "0.95rem", color: "#7b5b44" }}>
-                  <a
-                    href="#import-participants"
-                    style={{ color: "inherit", textDecoration: "none" }}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      setShowImportModal(true);
-                    }}
-                  >
-                    Import participants
-                  </a>
-                  <span className="mx-2">|</span>
-                  <a
-                    href="#export-participants"
-                    style={{ color: "inherit", textDecoration: "none" }}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      setShowExportModal(true);
-                    }}
-                  >
-                    Export participants
-                  </a>
-                </span>
-              </Col>
-            </Row>
-          )}
           <Row>
             <Table
               data={tableData}
