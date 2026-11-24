@@ -196,6 +196,43 @@ describe("ImportModal", () => {
     expect(sendImportSpy).toHaveBeenCalled();
   });
 
+  it("sends extraParams (e.g. assignment_id) with the import request", async () => {
+    const user = userEvent.setup();
+    const sendImportSpy = vi.fn();
+    mockUseAPI.mockReturnValue(
+      makeUseAPIResult({ data: { data: IMPORT_METADATA }, sendRequest: sendImportSpy })
+    );
+
+    await act(async () => {
+      render(
+        <ImportModal
+          show={true}
+          onHide={onHide}
+          modelClass="AssignmentParticipant"
+          extraParams={{ assignment_id: 7 }}
+        />
+      );
+    });
+    await screen.findByText(/Mandatory fields/i);
+
+    const fakeFile = { name: "roster.csv", text: vi.fn().mockResolvedValue("email\nuser1@example.com") };
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText(/CSV file/i), { target: { files: [fakeFile] as any } });
+    });
+    await act(async () => {
+      await user.click(screen.getByRole("button", { name: /^import$/i }));
+    });
+    await act(async () => {
+      await user.click(await screen.findByRole("button", { name: /confirm & import/i }));
+    });
+
+    const postCall = sendImportSpy.mock.calls.find(([cfg]) => cfg?.method && cfg?.data instanceof FormData);
+    expect(postCall).toBeDefined();
+    const form: FormData = postCall![0].data;
+    expect(form.get("assignment_id")).toBe("7");
+    expect(postCall![0].url).toBe("/import/AssignmentParticipant");
+  });
+
   it("calls onHide when cancel is clicked", async () => {
     mockUseAPI.mockReturnValue(makeUseAPIResult({ data: { data: IMPORT_METADATA } }));
 

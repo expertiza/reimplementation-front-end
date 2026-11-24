@@ -9,6 +9,8 @@ import { Outlet, useLocation, useNavigate, useParams } from "react-router-dom";
 import { alertActions } from "../../store/slices/alertSlice";
 import { RootState } from "../../store/store";
 import { IParticipantResponse, ROLE } from "../../utils/interfaces";
+import ImportModal from "../../components/Modals/ImportModal";
+import ExportModal from "../../components/Modals/ExportModal";
 import DeleteParticipant from "./ParticipantDelete";
 import { participantColumns as PARPTICIPANT_COLUMNS } from "./participantColumns";
 
@@ -31,6 +33,10 @@ const Participants: React.FC<IModel> = ({ type, id }) => {
   const location = useLocation();
   const dispatch = useDispatch();
   const { assignmentId } = useParams();
+  const [showImportModal, setShowImportModal] = useState(false);
+  const [showExportModal, setShowExportModal] = useState(false);
+  // Bumped after an import so the list below refetches
+  const [refreshKey, setRefreshKey] = useState(0);
 
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState<{
     visible: boolean;
@@ -44,7 +50,7 @@ const Participants: React.FC<IModel> = ({ type, id }) => {
       ? `/participants/assignment/${assignmentId}`
       : `/participants/${type}/${id}`;
     fetchParticipants({ url });
-  }, [fetchParticipants, location, showDeleteConfirmation.visible, auth.user.id, type, id, assignmentId]);
+  }, [fetchParticipants, location, showDeleteConfirmation.visible, auth.user.id, type, id, assignmentId, refreshKey]);
 
   // Error alert
   useEffect(() => {
@@ -108,7 +114,25 @@ const Participants: React.FC<IModel> = ({ type, id }) => {
             <hr />
           </Row>
           <Row>
-            <Col md={{ span: 1, offset: 11 }}>
+            <Col className="d-flex justify-content-end gap-2">
+              {assignmentId && (
+                <>
+                  <Button
+                    className="btn btn-md"
+                    variant="outline-secondary"
+                    onClick={() => setShowImportModal(true)}
+                  >
+                    Import CSV
+                  </Button>
+                  <Button
+                    className="btn btn-md"
+                    variant="outline-secondary"
+                    onClick={() => setShowExportModal(true)}
+                  >
+                    Export CSV
+                  </Button>
+                </>
+              )}
               <Button className="btn btn-md" variant="success" onClick={() => navigate("new")}>
                 <img src="/assets/icons/add-participant-24.png" alt="Add" width="16" height="16" />{" "}
                 Add
@@ -133,6 +157,25 @@ const Participants: React.FC<IModel> = ({ type, id }) => {
           </Row>
         </Container>
       </main>
+      {assignmentId && (
+        <>
+          <ImportModal
+            show={showImportModal}
+            onHide={() => {
+              setShowImportModal(false);
+              setRefreshKey((k) => k + 1);
+            }}
+            modelClass="AssignmentParticipant"
+            extraParams={{ assignment_id: assignmentId }}
+          />
+          <ExportModal
+            show={showExportModal}
+            onHide={() => setShowExportModal(false)}
+            modelClass="AssignmentParticipant"
+            extraParams={{ assignment_id: assignmentId }}
+          />
+        </>
+      )}
     </>
   );
 };

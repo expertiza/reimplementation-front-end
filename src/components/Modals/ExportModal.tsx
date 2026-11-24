@@ -78,13 +78,15 @@ type ExportModal = {
   show: boolean;
   onHide: () => void;
   modelClass: string;
+  /** Extra form fields sent with the export, e.g. { assignment_id: 3 } to scope a roster. */
+  extraParams?: Record<string, string | number>;
 };
 
 /* =============================================================================
    Component (dummy mode – no backend)
 ============================================================================= */
 
-const ExportModal: React.FC<ExportModal> = ({ show, onHide, modelClass }) => {
+const ExportModal: React.FC<ExportModal> = ({ show, onHide, modelClass, extraParams }) => {
   const [mandatoryFields, setMandatoryFields] = useState<string[]>([]);
   const [optionalFields, setOptionalFields] = useState<string[]>([]);
   const [externalFields, setExternalFields] = useState<string[]>([]);
@@ -210,6 +212,7 @@ const ExportModal: React.FC<ExportModal> = ({ show, onHide, modelClass }) => {
       const orderedFields = allFields.filter((f) => selectedFields.includes(f));
 
       formData.append("ordered_fields", JSON.stringify(orderedFields));
+      Object.entries(extraParams ?? {}).forEach(([key, value]) => formData.append(key, String(value)));
 
       let url = `/export/${modelClass}`;
 

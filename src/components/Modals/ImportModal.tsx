@@ -93,13 +93,15 @@ Icon.displayName = "Icon";
 type ImportModalProps = {
   show: boolean; // Parent-controlled visible flag
   onHide: () => void; // Callback to parent when modal should close
-  modelClass: string; // "User", "Team", etc.
+  modelClass: string; // "User", "Team", "AssignmentParticipant", etc.
+  /** Extra form fields sent with the import, e.g. { assignment_id: 3 } to scope a roster. */
+  extraParams?: Record<string, string | number>;
 };
 
 /* ============================================================================
  *  ImportModal Component
  * ============================================================================ */
-const ImportModal: React.FC<ImportModalProps> = ({ show, onHide, modelClass }) => {
+const ImportModal: React.FC<ImportModalProps> = ({ show, onHide, modelClass, extraParams }) => {
   /**
    * Force-close handler — ALWAYS closes modal instantly.
    * Then notifies parent so it can update state if needed.
@@ -128,6 +130,8 @@ const ImportModal: React.FC<ImportModalProps> = ({ show, onHide, modelClass }) =
   const [file, setFile] = useState<File | null>(null);
   const [useHeader, setUseHeader] = useState<boolean>(true);
   const [status, setStatus] = useState<string>("");
+  // Message from the backend's error body (the generic useAPI error string drops structure)
+  const [serverMessage, setServerMessage] = useState<string | null>(null);
   const [showConfirmation, setShowConfirmation] = useState<boolean>(false); // Show confirmation modal
 
   /* API hooks */
@@ -149,6 +153,7 @@ const ImportModal: React.FC<ImportModalProps> = ({ show, onHide, modelClass }) =
   useEffect(() => {
     if (show) {
       setStatus("");
+      setServerMessage(null);
       setFile(null);
       setUseHeader(true);
       fetchConfig();
@@ -264,6 +269,7 @@ const ImportModal: React.FC<ImportModalProps> = ({ show, onHide, modelClass }) =
       const formData = new FormData();
       formData.append("csv_file", file!);
       formData.append("use_headers", String(useHeader));
+      Object.entries(extraParams ?? {}).forEach(([key, value]) => formData.append(key, String(value)));
 
       if (duplicateAction) {
         formData.append("dup_action", duplicateAction);
@@ -282,7 +288,9 @@ const ImportModal: React.FC<ImportModalProps> = ({ show, onHide, modelClass }) =
         headers: { "Content-Type": "multipart/form-data" },
       });
     } catch (err: any) {
-      setStatus(err.message || "Unexpected error.");
+      const message = err.response?.data?.message ?? null;
+      setServerMessage(message);
+      setStatus(message || err.message || "Unexpected error.");
     }
   };
 
@@ -294,9 +302,9 @@ const ImportModal: React.FC<ImportModalProps> = ({ show, onHide, modelClass }) =
         setTimeout(forceClose, 1500);
       }
     } else if (importError) {
-      setStatus(importError);
+      setStatus(serverMessage || importError);
     }
-  }, [sendImportResponse, importError]);
+  }, [sendImportResponse, importError, serverMessage]);
 
   const previewHeaders = useMemo(
     () => (useHeader ? csvHeaders : selectedFields),
