@@ -100,7 +100,9 @@ const Participants: React.FC<IModel> = ({ type, id }) => {
   const tableData = useMemo(() => {
     const rows = participantResponse?.data;
     if (isLoading || !Array.isArray(rows)) return [];
-    return rows.map((p: any) => {
+    // Newest first, so participants that were just added or imported show up on the first page
+    const newestFirst = [...rows].sort((a: any, b: any) => (b.id ?? 0) - (a.id ?? 0));
+    return newestFirst.map((p: any) => {
       const u = p.user || {};
       return {
         ...p,
