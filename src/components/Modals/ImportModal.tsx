@@ -139,13 +139,11 @@ const ImportModal: React.FC<ImportModalProps> = ({ show, onHide, modelClass, ext
   const [file, setFile] = useState<File | null>(null);
   const [useHeader, setUseHeader] = useState<boolean>(true);
   const [status, setStatus] = useState<string>("");
-  // Message from the backend's error body (the generic useAPI error string drops structure)
-  const [serverMessage, setServerMessage] = useState<string | null>(null);
   const [showConfirmation, setShowConfirmation] = useState<boolean>(false); // Show confirmation modal
 
   /* API hooks */
   const { isLoading, data: importResponse, sendRequest: fetchImports } = useAPI();
-  const { error: importError, data: sendImportResponse, sendRequest: sendImport } = useAPI();
+  const { sendRequest: sendImport } = useAPI();
 
   /* ---------------------------------------------------------
    * Fetch import metadata from backend whenever modal opens
@@ -162,7 +160,6 @@ const ImportModal: React.FC<ImportModalProps> = ({ show, onHide, modelClass, ext
   useEffect(() => {
     if (show) {
       setStatus("");
-      setServerMessage(null);
       setCreateMissingUsers(false);
       setFile(null);
       setUseHeader(true);
@@ -296,30 +293,21 @@ const ImportModal: React.FC<ImportModalProps> = ({ show, onHide, modelClass, ext
 
       let url = `/import/${modelClass}`;
 
-      await sendImport({
+      // Use this request's own outcome. useAPI keeps the previous response around,
+      // so reading it from hook state would show an earlier success instead of this error.
+      const response = await sendImport({
         url,
         method: HttpMethod.POST,
         data: formData,
         headers: { "Content-Type": "multipart/form-data" },
       });
+      setStatus(response?.data?.message ?? "Import complete.");
+      setTimeout(forceClose, 1500);
     } catch (err: any) {
       const message = err.response?.data?.message ?? null;
-      setServerMessage(message);
       setStatus(message || err.message || "Unexpected error.");
     }
   };
-
-  useEffect(() => {
-    if (sendImportResponse) {
-      setStatus(sendImportResponse.data.message);
-
-      if (!importError) {
-        setTimeout(forceClose, 1500);
-      }
-    } else if (importError) {
-      setStatus(serverMessage || importError);
-    }
-  }, [sendImportResponse, importError, serverMessage]);
 
   const previewHeaders = useMemo(
     () => (useHeader ? csvHeaders : selectedFields),
