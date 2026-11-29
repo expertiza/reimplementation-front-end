@@ -1,4 +1,6 @@
 import { Row as TRow } from "@tanstack/react-table";
+import ImportModal from "../../components/Modals/ImportModal";
+import ExportModal from "../../components/Modals/ExportModal";
 import ImportExportToolbar from "../../components/Modals/ImportExportToolbar";
 import Table from "components/Table/Table";
 import useAPI from "../../hooks/useAPI";
@@ -165,6 +167,19 @@ const Courses = () => {
     /* not yet implemented */
   }, []);
 
+  const [transferCourse, setTransferCourse] = useState<{
+    id: number;
+    mode: "import" | "export";
+  } | null>(null);
+  const handleImportAssignments = useCallback(
+    (row: TRow<UnifiedRow>) => setTransferCourse({ id: row.original.id, mode: "import" }),
+    []
+  );
+  const handleExportAssignments = useCallback(
+    (row: TRow<UnifiedRow>) => setTransferCourse({ id: row.original.id, mode: "export" }),
+    []
+  );
+
   const tableColumns = useMemo(
     () =>
       COURSE_COLUMNS(
@@ -182,7 +197,9 @@ const Courses = () => {
         handleViewScores,
         handleViewSubmissions,
         handleCopyAssignment,
-        handleExportAssignment
+        handleExportAssignment,
+        handleImportAssignments,
+        handleExportAssignments
       ),
     [
       onEditHandle,
@@ -200,6 +217,8 @@ const Courses = () => {
       handleViewSubmissions,
       handleCopyAssignment,
       handleExportAssignment,
+      handleImportAssignments,
+      handleExportAssignments,
     ]
   );
 
@@ -308,9 +327,24 @@ const Courses = () => {
         {hasAllPrivilegesOf(auth.user?.role, ROLE.INSTRUCTOR) && (
           <div className="mb-3 d-flex flex-wrap gap-4">
             <ImportExportToolbar label="courses" modelClass="Course" onImported={() => window.location.reload()} />
-            <ImportExportToolbar label="assignments" modelClass="Assignment" onImported={() => window.location.reload()} />
           </div>
         )}
+
+        <ImportModal
+          show={transferCourse?.mode === "import"}
+          onHide={() => {
+            setTransferCourse(null);
+            window.location.reload();
+          }}
+          modelClass="Assignment"
+          extraParams={{ course_id: transferCourse?.id ?? "" }}
+        />
+        <ExportModal
+          show={transferCourse?.mode === "export"}
+          onHide={() => setTransferCourse(null)}
+          modelClass="Assignment"
+          extraParams={{ course_id: transferCourse?.id ?? "" }}
+        />
 
         {showDeleteCourseConfirmation.visible && (
           <DeleteCourse
