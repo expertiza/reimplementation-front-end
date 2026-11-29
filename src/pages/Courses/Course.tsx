@@ -1,4 +1,5 @@
 import { Row as TRow } from "@tanstack/react-table";
+import ImportExportToolbar from "../../components/Modals/ImportExportToolbar";
 import Table from "components/Table/Table";
 import useAPI from "../../hooks/useAPI";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -303,6 +304,13 @@ const Courses = () => {
             </Button>
           )}
         </div>
+
+        {hasAllPrivilegesOf(auth.user?.role, ROLE.INSTRUCTOR) && (
+          <div className="mb-3 d-flex flex-wrap gap-4">
+            <ImportExportToolbar label="courses" modelClass="Course" onImported={() => window.location.reload()} />
+            <ImportExportToolbar label="assignments" modelClass="Assignment" onImported={() => window.location.reload()} />
+          </div>
+        )}
 
         {showDeleteCourseConfirmation.visible && (
           <DeleteCourse

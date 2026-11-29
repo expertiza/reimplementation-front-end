@@ -1,3 +1,4 @@
+import ImportExportToolbar from "../../components/Modals/ImportExportToolbar";
 import { Button, Col, Container, Modal, Row } from "react-bootstrap";
 import { Outlet, useLoaderData, useLocation, useNavigate } from "react-router-dom";
 import React, { useCallback, useMemo, useState, useEffect } from "react";
@@ -100,6 +101,13 @@ const Questionnaires = () => {
             </Col>
           </Row>
           <Row className="mb-3">
+            <Col>
+              <ImportExportToolbar
+                label="questionnaires"
+                modelClass="Questionnaire"
+                onImported={() => window.location.reload()}
+              />
+            </Col>
             <Col className="d-flex justify-content-end">
               <Button
                 variant="link"

@@ -1,4 +1,6 @@
 import React, { useState } from "react";
+import ImportModal from "../../../components/Modals/ImportModal";
+import ExportModal from "../../../components/Modals/ExportModal";
 import { Col, Row, Form, Button, Modal, FloatingLabel, Stack } from "react-bootstrap";
 // Reverting to the standard import path for react-icons/bs
 import { BsPersonPlusFill } from "react-icons/bs";
@@ -123,7 +125,7 @@ const TopicsTab = ({
 
   // Import topics modal state
   const [showImportModal, setShowImportModal] = useState(false);
-  const [importData, setImportData] = useState("");
+  const [showExportModal, setShowExportModal] = useState(false);
 
   // Delete modal state (repo-standard)
   const [deleteState, setDeleteState] = useState<{
@@ -260,42 +262,11 @@ const TopicsTab = ({
 
   // --- Import Topics Handlers ---
   const handleShowImport = () => {
-    setImportData("");
     setShowImportModal(true);
   };
 
   const handleCloseImport = () => {
     setShowImportModal(false);
-  };
-
-  const handleImportTopics = () => {
-    try {
-      // Parse CSV or JSON data
-      const lines = importData.trim().split("\n");
-      const topics = lines.map((line, index) => {
-        const [topic_name, topic_identifier, category, max_choosers, description, link] =
-          line.split(",");
-        return {
-          topic_name: topic_name?.trim() || `Imported Topic ${index + 1}`,
-          topic_identifier: topic_identifier?.trim() || `IMP${index + 1}`,
-          category: category?.trim() || "",
-          max_choosers: parseInt(max_choosers?.trim()) || 1,
-          description: description?.trim() || "",
-          link: link?.trim() || "",
-        };
-      });
-
-      // Create each topic
-      topics.forEach((topic) => {
-        if (onCreateTopic) {
-          onCreateTopic(topic);
-        }
-      });
-
-      handleCloseImport();
-    } catch (error) {
-      console.error("Error importing topics:", error);
-    }
   };
 
   // --- Delete Handlers ---
@@ -553,6 +524,9 @@ const TopicsTab = ({
           <Button variant="secondary" onClick={handleShowImport}>
             Import topics
           </Button>
+          <Button variant="secondary" onClick={() => setShowExportModal(true)}>
+            Export topics
+          </Button>
           <Button
             variant="danger"
             onClick={handleDeleteSelected}
@@ -703,41 +677,21 @@ const TopicsTab = ({
         </Modal.Footer>
       </Modal>
 
-      {/* Import Topics Modal */}
-      <Modal show={showImportModal} onHide={handleCloseImport} centered size="lg">
-        <Modal.Header closeButton>
-          <Modal.Title>Import Topics</Modal.Title>
-        </Modal.Header>
-        <Modal.Body>
-          <div className="mb-3">
-            <p>Import topics from CSV format. Each line should contain:</p>
-            <p>
-              <code>Topic Name, Topic Identifier, Category, Max Choosers, Description, Link</code>
-            </p>
-            <p className="text-muted small">
-              Example: "Database Design, DB001, Technical, 2, Design database schema,
-              https://example.com"
-            </p>
-          </div>
-          <FloatingLabel controlId="importData" label="CSV Data">
-            <Form.Control
-              as="textarea"
-              placeholder="Enter CSV data here..."
-              style={{ height: "200px" }}
-              value={importData}
-              onChange={(e) => setImportData(e.target.value)}
-            />
-          </FloatingLabel>
-        </Modal.Body>
-        <Modal.Footer>
-          <Button variant="secondary" onClick={handleCloseImport}>
-            Cancel
-          </Button>
-          <Button variant="primary" onClick={handleImportTopics} disabled={!importData.trim()}>
-            Import Topics
-          </Button>
-        </Modal.Footer>
-      </Modal>
+      <ImportModal
+        show={showImportModal}
+        onHide={() => {
+          handleCloseImport();
+          onTopicsChanged?.();
+        }}
+        modelClass="ProjectTopic"
+        extraParams={{ assignment_id: assignmentId }}
+      />
+      <ExportModal
+        show={showExportModal}
+        onHide={() => setShowExportModal(false)}
+        modelClass="ProjectTopic"
+        extraParams={{ assignment_id: assignmentId }}
+      />
 
       {deleteState.visible && (
         <DeleteTopics

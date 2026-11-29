@@ -952,7 +952,7 @@ import {
   OverlayTrigger,
   Tooltip,
 } from "react-bootstrap";
-import { useLoaderData, useNavigate } from "react-router-dom";
+import { useLoaderData, useNavigate, useParams } from "react-router-dom";
 
 import ImportModal from "../../components/Modals/ImportModal";
 import ExportModal from "../../components/Modals/ExportModal";
@@ -1308,6 +1308,8 @@ const CreateTeams: React.FC<{ contextType?: ContextType; contextName?: string }>
   // Loader / routing
   const loader = (useLoaderData?.() as LoaderPayload) || {};
   const navigate = useNavigate();
+  const { id: routeAssignmentId } = useParams();
+  const transferParams = routeAssignmentId ? { assignment_id: routeAssignmentId } : undefined;
 
   // Context
   const ctxType = (contextType || loader.contextType || "assignment") as ContextType;
@@ -1679,11 +1681,13 @@ const CreateTeams: React.FC<{ contextType?: ContextType; contextName?: string }>
         show={showImportTeamsModal}
         onHide={() => setShowImportTeamsModal(false)}
         modelClass="Team"
+        extraParams={transferParams}
       />
       <ExportModal
         show={showExportTeamsModal}
         onHide={() => setShowExportTeamsModal(false)}
         modelClass="Team"
+        extraParams={transferParams}
       />
 
       {/* Other Modals */}
