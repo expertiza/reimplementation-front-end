@@ -108,7 +108,7 @@ const Questionnaires = () => {
                 aria-label="New Questionnaire"
                 className="p-0"
               >
-                <IoIosAddCircle size={38} color="#6abf69" />
+                <IoIosAddCircle size={38} color="#2e8b3e" />
               </Button>
             </Col>
           </Row>
@@ -189,7 +189,7 @@ const Questionnaires = () => {
                     )}
                   </p>
                   <p>
-                    <strong>Instructor:</strong> {selectedQuestionnaire.instructor?.name} (
+                    <strong>Instructor:</strong> {selectedQuestionnaire.instructor?.username} (
                     {selectedQuestionnaire.instructor?.email})
                   </p>
 

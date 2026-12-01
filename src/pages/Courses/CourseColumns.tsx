@@ -159,7 +159,7 @@ export const courseColumns = (
                 aria-label="Create Assignment"
                 className="p-0"
               >
-                <IoIosAddCircle size={26} color="#6abf69" />
+                <IoIosAddCircle size={26} color="#2e8b3e" />
               </Button>
             </OverlayTrigger>
             <ActionIcon

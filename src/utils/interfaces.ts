@@ -19,6 +19,7 @@ export interface IInstitution {
 
 export interface IInstructor {
   id?: number;
+  username: string;
   name: string;
   email?: string;
 }
@@ -31,7 +32,7 @@ export interface ITA {
 
 export interface IUserResponse {
   id: number;
-  // UserSerializer: username is the login, name is the full name
+  // UserSerializer: username is the login, name is the person's name
   username: string;
   name: string;
   email: string;
@@ -39,7 +40,7 @@ export interface IUserResponse {
   email_on_submission: boolean;
   email_on_review_of_review: boolean;
   role: { id: number; name: string };
-  parent: { id: number | null; name: string | null };
+  parent: { id: number | null; username: string | null };
   institution: { id: number | null; name: string | null };
   date_format_pref: string;
   created_at: string;
@@ -48,21 +49,20 @@ export interface IUserResponse {
 
 export interface IParticipantResponse {
   id: number;
+  username: string;
   name: string;
   email: string;
-  full_name: string;
   email_on_review: boolean;
   email_on_submission: boolean;
-  email_on_review_of_review: boolean;
   role: { id: number; name: string };
   parent: { id: number | null; name: string | null };
   institution: { id: number | null; name: string | null };
 }
 
 export interface IUserRequest {
+  username: string;
   name: string;
   email: string;
-  full_name: string;
   role_id: number;
   parent_id?: number | null;
   institution_id: number;
@@ -73,9 +73,9 @@ export interface IUserRequest {
 }
 
 export interface IParticipantRequest {
+  username: string;
   name: string;
   email: string;
-  full_name: string;
   role_id: number;
   parent_id?: number | null;
   institution_id: number;
@@ -171,7 +171,7 @@ export interface IAssignmentRequest {
 
 export interface ITAResponse {
   id: number;
-  // UserSerializer: username is the login, name is the full name
+  // UserSerializer: username is the login, name is the person's name
   username: string;
   name: string;
   email: string;
@@ -179,7 +179,7 @@ export interface ITAResponse {
   email_on_submission: boolean;
   email_on_review_of_review: boolean;
   role: { id: number; name: string };
-  parent: { id: number | null; name: string | null };
+  parent: { id: number | null; username: string | null };
   institution: { id: number | null; name: string | null };
 }
 
@@ -189,8 +189,8 @@ export interface ITARequest {
 
 export interface ILoggedInUser {
   id: number;
+  username: string;
   name: string;
-  full_name: string;
   role: string;
   institution_id: number;
 }
@@ -272,7 +272,7 @@ export interface StudentTeamsProps {}
 // Define the structure of a team member object
 export interface TeamMember {
   username: string;
-  fullName: string;
+  name: string;
   email: string;
 }
 
@@ -287,7 +287,7 @@ export interface TeamDetails {
 export interface Invitation {
   assignment_id: number;
   username: string;
-  fullName?: string;
+  name?: string;
   status?: string;
 }
 
@@ -324,8 +324,8 @@ export interface SignedUpTeam {
     parent_id: number;
     users?: Array<{
       id: number;
+      username: string;
       name: string;
-      full_name: string;
     }>;
   };
   sign_up_topic?: SignUpTopic;
@@ -352,7 +352,7 @@ export interface JoinTeamRequest {
   participant: {
     id: number;
     user_id: number;
-    user_name: string;
+    username: string;
     user_email: string;
     handle: string;
   };

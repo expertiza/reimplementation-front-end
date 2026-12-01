@@ -10,6 +10,7 @@ import { alertActions } from "../../store/slices/alertSlice";
 import { RootState } from "../../store/store";
 import { IParticipantResponse, ROLE } from "../../utils/interfaces";
 import DeleteParticipant from "./ParticipantDelete";
+import { transformAssignmentParticipant } from "./participantUtil";
 import { participantColumns as PARPTICIPANT_COLUMNS } from "./participantColumns";
 
 /**
@@ -21,10 +22,8 @@ interface IModel {
   id: Number;
 }
 
-// The backend nests user details under `user` (all optional on the row itself).
-type IParticipantRow = Partial<IParticipantResponse> & { user?: Partial<IParticipantResponse> };
-
-const Participants: React.FC<IModel> = ({ type, id }) => {
+const Participants: React.FC<IModel> = () => {
+  const { assignmentId } = useParams();
   const { error, isLoading, data: participantResponse, sendRequest: fetchParticipants } = useAPI();
   const auth = useSelector(
     (state: RootState) => state.authentication,
@@ -33,7 +32,6 @@ const Participants: React.FC<IModel> = ({ type, id }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const dispatch = useDispatch();
-  const { assignmentId } = useParams();
 
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState<{
     visible: boolean;
@@ -41,21 +39,9 @@ const Participants: React.FC<IModel> = ({ type, id }) => {
   }>({ visible: false });
 
   useEffect(() => {
-    if (showDeleteConfirmation.visible) return;
-    // Backend exposes participants per assignment at /participants/assignment/:assignment_id
-    const url = assignmentId
-      ? `/participants/assignment/${assignmentId}`
-      : `/participants/${type}/${id}`;
-    fetchParticipants({ url });
-  }, [
-    fetchParticipants,
-    location,
-    showDeleteConfirmation.visible,
-    auth.user.id,
-    type,
-    id,
-    assignmentId,
-  ]);
+    if (!showDeleteConfirmation.visible && assignmentId)
+      fetchParticipants({ url: `/participants/assignment/${assignmentId}` });
+  }, [fetchParticipants, location, showDeleteConfirmation.visible, auth.user.id, assignmentId]);
 
   // Error alert
   useEffect(() => {
@@ -70,7 +56,7 @@ const Participants: React.FC<IModel> = ({ type, id }) => {
   );
 
   const onEditHandle = useCallback(
-    // Relative to the current participants route, like the "new" button
+    // Relative, so it lands on this page's own edit/:id child route
     (row: TRow<IParticipantResponse>) => navigate(`edit/${row.original.id}`),
     [navigate]
   );
@@ -86,26 +72,13 @@ const Participants: React.FC<IModel> = ({ type, id }) => {
     [onDeleteHandle, onEditHandle]
   );
 
-  // The backend nests user details under `user`; the table columns expect them at the top level.
-  const tableData = useMemo(() => {
-    const rows = participantResponse?.data;
-    if (isLoading || !Array.isArray(rows)) return [];
-    return rows.map((p: IParticipantRow) => {
-      const u: Partial<IParticipantResponse> = p.user || {};
-      return {
-        ...p,
-        name: u.name ?? p.name,
-        full_name: u.full_name ?? p.full_name,
-        email: u.email ?? p.email,
-        role: u.role ?? p.role,
-        parent: u.parent ?? p.parent,
-        institution: u.institution ?? p.institution,
-        email_on_review: u.email_on_review ?? p.email_on_review,
-        email_on_submission: u.email_on_submission ?? p.email_on_submission,
-        email_on_review_of_review: u.email_on_review_of_review ?? p.email_on_review_of_review,
-      };
-    });
-  }, [participantResponse?.data, isLoading]);
+  const tableData = useMemo(
+    () =>
+      isLoading || !Array.isArray(participantResponse?.data)
+        ? []
+        : participantResponse!.data.map(transformAssignmentParticipant),
+    [participantResponse?.data, isLoading]
+  );
 
   return (
     <>

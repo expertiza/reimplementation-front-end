@@ -60,7 +60,7 @@ const QuestionnaireTypeTable: React.FC<QuestionnaireTypeTableProps> = ({ onClose
           <IoIosAddCircle
             onClick={() => onCreate(type)}
             size={26}
-            color="#6abf69"
+            color="#2e8b3e"
             title={`New ${type}`}
             style={{ cursor: "pointer" }}
           />

@@ -299,7 +299,7 @@ const Courses = () => {
               title="New Course"
               className="p-0"
             >
-              <IoIosAddCircle size={38} color="#6abf69" />
+              <IoIosAddCircle size={38} color="#2e8b3e" />
             </Button>
           )}
         </div>

@@ -141,6 +141,7 @@ const QuestionnaireEditor: React.FC<IEditor> = ({ mode }) => {
     private: questionnaire?.private ?? false,
     min_item_score: questionnaire?.min_item_score ?? DEFAULT_MIN_ITEM_SCORE,
     max_item_score: questionnaire?.max_item_score ?? DEFAULT_MAX_ITEM_SCORE,
+    instructor_id: questionnaire?.instructor_id ?? undefined,
     items: fetchedItems,
   };
 

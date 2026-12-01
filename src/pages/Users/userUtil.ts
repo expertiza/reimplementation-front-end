@@ -57,12 +57,12 @@ export const transformRolesResponse = (rolesList: string) => {
 export const transformUserRequest = (values: IUserFormValues) => {
   // const parent_id = values.parent_id ? values.parent_id : null;
   const user: IUserRequest = {
-    name: values.name,
+    username: values.name,
+    name: values.lastName + ", " + values.firstName,
     email: values.email,
     role_id: values.role_id,
     parent_id: values.parent_id,
     institution_id: values.institution_id,
-    full_name: values.lastName + ", " + values.firstName,
     email_on_review: values.emailPreferences.includes(EmailPreference.EMAIL_ON_REVIEW),
     email_on_submission: values.emailPreferences.includes(EmailPreference.EMAIL_ON_SUBMISSION),
     email_on_review_of_review: values.emailPreferences.includes(
@@ -73,16 +73,27 @@ export const transformUserRequest = (values: IUserFormValues) => {
   return JSON.stringify(user);
 };
 
+// Names are stored either as "Last, First" or as "First Last"
+const splitName = (name: string) => {
+  if (name.includes(",")) {
+    const [lastName, firstName = ""] = name.split(",");
+    return { firstName: firstName.trim(), lastName: lastName.trim() };
+  }
+  const [firstName = "", ...rest] = name.trim().split(/\s+/);
+  return { firstName, lastName: rest.join(" ") };
+};
+
 export const transformUserResponse = (userResponse: string) => {
   const user: IUserResponse = JSON.parse(userResponse);
   const parent_id = user.parent.id ? user.parent.id : null;
   const institution_id = user.institution.id ? user.institution.id : -1;
+  const { firstName, lastName } = splitName(user.name ?? "");
   const userValues: IUserFormValues = {
     id: user.id,
     name: user.username,
     email: user.email,
-    firstName: user.name.split(",")[1].trim(),
-    lastName: user.name.split(",")[0].trim(),
+    firstName,
+    lastName,
     role_id: user.role.id,
     parent_id: parent_id,
     institution_id: institution_id,
