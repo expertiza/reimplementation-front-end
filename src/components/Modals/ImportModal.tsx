@@ -3,6 +3,7 @@
 import React, { useEffect, useState, memo, useCallback, ChangeEvent, useMemo } from "react";
 import {
   Modal,
+  Alert,
   Button,
   Form,
   Row,
@@ -94,6 +95,43 @@ const Icon: React.FC<{
 ));
 Icon.displayName = "Icon";
 
+/** Split CSV text into rows of cells, honouring quoted cells; blank lines are skipped. */
+const parseCsv = (text: string): string[][] => {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = "";
+  let quoted = false;
+  const src = text.replace(/^\uFEFF/, "");
+  const endRow = () => {
+    row.push(cell);
+    cell = "";
+    if (row.some((c) => c.trim() !== "")) rows.push(row.map((c) => c.trim()));
+    row = [];
+  };
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    if (quoted) {
+      if (ch === '"' && src[i + 1] === '"') {
+        cell += '"';
+        i++;
+      } else if (ch === '"') quoted = false;
+      else cell += ch;
+    } else if (ch === '"') quoted = true;
+    else if (ch === ",") {
+      row.push(cell);
+      cell = "";
+    } else if (ch === "\n" || ch === "\r") {
+      if (ch === "\r" && src[i + 1] === "\n") i++;
+      endRow();
+    } else cell += ch;
+  }
+  if (cell !== "" || row.length > 0) endRow();
+  return rows;
+};
+
+/** "Full Name" / " full_name " -> "full_name", to compare against the backend field names. */
+const normalizeHeader = (h: string) => h.trim().toLowerCase().replace(/\s+/g, "_");
+
 /** Readable labels for the backend duplicate-handling actions. */
 const DUPLICATE_ACTION_LABELS: Record<string, string> = {
   SkipRecordAction: "Skip importing if the record exists",
@@ -136,11 +174,9 @@ const ImportModal: React.FC<ImportModalProps> = ({ show, onHide, modelClass, ext
   const [createMissingUsers, setCreateMissingUsers] = useState<boolean>(false);
 
   /* CSV parsing & selection state */
-  const [csvFirstLine, setCsvFirstLine] = useState<string[]>([]);
   const [selectedFields, setSelectedFields] = useState<string[]>([]);
   const [availableFields, setAvailableFields] = useState<string[]>([]);
-  const [csvData, setCsvData] = useState<string[][]>([]); // All CSV rows for preview
-  const [csvHeaders, setCsvHeaders] = useState<string[]>([]); // CSV headers
+  const [csvRows, setCsvRows] = useState<string[][]>([]); // Every non-blank row of the file
 
   const [duplicateAction, setDuplicateAction] = useState<string>("");
 
@@ -218,34 +254,67 @@ const ImportModal: React.FC<ImportModalProps> = ({ show, onHide, modelClass, ext
   /* ---------------------------------------------------------
    * CSV upload handler — extract headers + all content rows
    * --------------------------------------------------------- */
-  const on_file_changed = async (incomingFile: File) => {
+  const on_file_changed = async (incomingFile: File | null) => {
     setFile(incomingFile);
+    setStatus("");
 
-    if (availableFields.length === 0) return;
-
-    const text = await incomingFile.text();
-    const lines = text.split("\n").filter(Boolean);
-
-    if (lines.length > 0) {
-      const headers = lines[0].split(",");
-      setCsvHeaders(headers);
-
-      setSelectedFields(new Array(headers.length).fill(""));
-
-      // Parse all data rows
-      const dataRows = useHeader ? lines.slice(1) : lines;
-      const parsedData = dataRows.map((line) => line.split(","));
-      setCsvData(parsedData);
-
-      if (lines.length > 1) {
-        setCsvFirstLine(lines[1].split(","));
-      } else {
-        setCsvFirstLine(headers);
-      }
-      console.log("Headers:", csvHeaders);
-      console.log("Data rows:", csvData);
+    if (!incomingFile) {
+      setCsvRows([]);
+      setSelectedFields([]);
+      return;
     }
+
+    let rows: string[][] = [];
+    try {
+      rows = parseCsv(await incomingFile.text());
+    } catch {
+      rows = [];
+    }
+    setCsvRows(rows);
+    setSelectedFields(new Array(rows[0]?.length ?? 0).fill(""));
   };
+
+  // Header row and data rows follow the "first row contains headers" switch
+  const csvHeaders = useMemo(() => (useHeader ? csvRows[0] ?? [] : []), [useHeader, csvRows]);
+  const csvData = useMemo(() => (useHeader ? csvRows.slice(1) : csvRows), [useHeader, csvRows]);
+
+  /** Why the chosen file cannot be imported, or null when it looks fine. */
+  const csvError = useMemo<string | null>(() => {
+    if (!file) return null;
+    if (csvRows.length === 0) return "The CSV file is empty or could not be read.";
+
+    const width = csvRows[0].length;
+    const ragged = csvRows
+      .map((row, i) => ({ row, line: i + 1 }))
+      .filter(({ row }) => row.length !== width);
+    if (ragged.length > 0) {
+      const lines = ragged
+        .slice(0, 5)
+        .map((r) => r.line)
+        .join(", ");
+      return `Every row must have ${width} columns. Check row${
+        ragged.length > 1 ? "s" : ""
+      } ${lines}${ragged.length > 5 ? "…" : ""}.`;
+    }
+
+    if (!useHeader) return null;
+
+    const normalized = csvHeaders.map(normalizeHeader);
+    const missing = mandatoryFields.filter((f) => !normalized.includes(f));
+    if (missing.length > 0) {
+      return `Missing required column${missing.length > 1 ? "s" : ""}: ${missing
+        .map(transformField)
+        .join(", ")}.`;
+    }
+    if (availableFields.length > 0) {
+      const unknown = csvHeaders.filter((h) => !availableFields.includes(normalizeHeader(h)));
+      if (unknown.length > 0) {
+        return `Unrecognized column${unknown.length > 1 ? "s" : ""}: ${unknown.join(", ")}.`;
+      }
+    }
+    if (csvData.length === 0) return "The CSV file has a header row but no data rows.";
+    return null;
+  }, [file, csvRows, csvHeaders, csvData, useHeader, mandatoryFields, availableFields]);
 
   /* Update field selection for each dropdown */
   const handleSelectField = (event: ChangeEvent, colIndex: number) => {
@@ -267,10 +336,10 @@ const ImportModal: React.FC<ImportModalProps> = ({ show, onHide, modelClass, ext
       return;
     }
 
-    // if (!useHeader && !mandatoryFieldsIncluded()) {
-    //   setStatus("Please make sure all mandatory fields are selected");
-    //   return;
-    // }
+    if (csvError) {
+      setStatus(csvError);
+      return;
+    }
 
     // Show confirmation modal before importing
     setShowConfirmation(true);
@@ -501,6 +570,12 @@ const ImportModal: React.FC<ImportModalProps> = ({ show, onHide, modelClass, ext
                 </Col>
               </Row>
 
+              {csvError && (
+                <Alert variant="danger" className="py-2" role="alert">
+                  {csvError}
+                </Alert>
+              )}
+
               {/* ---------------------------------------------------------
                * DUPLICATE HANDLING
                * --------------------------------------------------------- */}
@@ -589,7 +664,7 @@ const ImportModal: React.FC<ImportModalProps> = ({ show, onHide, modelClass, ext
           <Button variant="outline-secondary" onClick={forceClose}>
             Cancel
           </Button>
-          <Button variant="primary" onClick={on_import} disabled={isLoading}>
+          <Button variant="primary" onClick={on_import} disabled={isLoading || Boolean(csvError)}>
             Import
           </Button>
         </Modal.Footer>
@@ -610,6 +685,19 @@ const ImportModal: React.FC<ImportModalProps> = ({ show, onHide, modelClass, ext
         </Modal.Header>
 
         <Modal.Body style={{ ...STANDARD_TEXT }}>
+          {!useHeader && !mandatoryFieldsIncluded() && (
+            <Alert variant="danger" className="py-2" role="alert">
+              Choose a field for the required column
+              {mandatoryFields.filter((f) => !selectedFields.includes(f)).length > 1
+                ? "s"
+                : ""}:{" "}
+              {mandatoryFields
+                .filter((f) => !selectedFields.includes(f))
+                .map(transformField)
+                .join(", ")}
+              .
+            </Alert>
+          )}
           <div style={{ marginBottom: 12 }}>
             <strong>Preview of data to be imported:</strong>
           </div>
@@ -640,7 +728,11 @@ const ImportModal: React.FC<ImportModalProps> = ({ show, onHide, modelClass, ext
           <Button variant="outline-secondary" onClick={() => setShowConfirmation(false)}>
             Back
           </Button>
-          <Button variant="primary" onClick={confirmImport}>
+          <Button
+            variant="primary"
+            onClick={confirmImport}
+            disabled={!useHeader && !mandatoryFieldsIncluded()}
+          >
             Confirm & Import
           </Button>
         </Modal.Footer>

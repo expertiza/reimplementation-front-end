@@ -305,4 +305,47 @@ describe("ImportModal", () => {
       expect(onHide).toHaveBeenCalled();
     });
   });
+
+  describe("CSV validation", () => {
+    const loadCsv = async (csv: string) => {
+      mockUseAPI.mockReturnValue(makeUseAPIResult({ data: { data: IMPORT_METADATA } }));
+      await act(async () => {
+        render(<ImportModal show={true} onHide={onHide} modelClass="Item" />);
+      });
+      await screen.findByText(/Mandatory fields/i);
+      const fakeFile = { name: "bad.csv", text: vi.fn().mockResolvedValue(csv) };
+      await act(async () => {
+        fireEvent.change(screen.getByLabelText(/CSV file/i), {
+          target: { files: [fakeFile] as any },
+        });
+      });
+    };
+
+    it("shows an error when a required column is missing", async () => {
+      await loadCsv("name\nTest User");
+      expect(await screen.findByRole("alert")).toHaveTextContent(/Missing required column: Email/i);
+      expect(screen.getByRole("button", { name: /^import$/i })).toBeDisabled();
+    });
+
+    it("shows an error for unrecognized columns", async () => {
+      await loadCsv("email,bogus\nuser@example.com,x");
+      expect(await screen.findByRole("alert")).toHaveTextContent(/Unrecognized column: bogus/i);
+    });
+
+    it("shows an error when rows have a different number of columns", async () => {
+      await loadCsv("email,name\nuser@example.com,Test User\nother@example.com");
+      expect(await screen.findByRole("alert")).toHaveTextContent(/Every row must have 2 columns/i);
+    });
+
+    it("shows an error for an empty file or a header with no data", async () => {
+      await loadCsv("email,name\n");
+      expect(await screen.findByRole("alert")).toHaveTextContent(/no data rows/i);
+    });
+
+    it("accepts a valid file", async () => {
+      await loadCsv("email,name\nuser@example.com,Test User");
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(screen.getByRole("button", { name: /^import$/i })).toBeEnabled();
+    });
+  });
 });
