@@ -171,8 +171,25 @@ const initialValues: IAssignmentFormValues = {
   // Rubrics
 };
 
+// When a max review limit is set, at least 1 review must be allowed (0 would block all reviews);
+// required reviews can be 0 but not more than the allowed number
 const validationSchema = Yup.object({
   name: Yup.string().required("Required"),
+  set_allowed_number_of_reviews_per_reviewer: Yup.number().when("has_max_review_limit", {
+    is: true,
+    then: (schema) => schema.required("Required").min(1, "Must be at least 1"),
+  }),
+  set_required_number_of_reviews_per_reviewer: Yup.number().when("has_max_review_limit", {
+    is: true,
+    then: (schema) =>
+      schema
+        .required("Required")
+        .min(0, "Cannot be negative")
+        .max(
+          Yup.ref("set_allowed_number_of_reviews_per_reviewer"),
+          "Cannot exceed allowed reviews"
+        ),
+  }),
 });
 
 const AssignmentEditor: React.FC<IEditor> = ({ mode }) => {
