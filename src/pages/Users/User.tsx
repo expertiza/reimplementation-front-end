@@ -2,8 +2,7 @@ import { Row as TRow } from "@tanstack/react-table";
 import Table from "../../components/Table/Table";
 import useAPI from "../../hooks/useAPI";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Button, Col, Container, Row } from "react-bootstrap";
-import { BsPersonFillAdd } from "react-icons/bs";
+import { Col, Container, Row } from "react-bootstrap";
 import { useDispatch, useSelector } from "react-redux";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { alertActions } from "../../store/slices/alertSlice";
@@ -13,6 +12,7 @@ import DeleteUser from "./UserDelete";
 import { userColumns as USER_COLUMNS } from "./userColumns";
 import ImportModal from "../../components/Modals/ImportModal";
 import ExportModal from "../../components/Modals/ExportModal";
+import AddButton from "../../components/AddButton";
 
 /**
  * @author Ankur Mundra on April, 2023
@@ -120,9 +120,7 @@ const Users = () => {
               <ToolbarLink onClick={() => setShowExportUserModal(true)}>Export users</ToolbarLink>
             </Col>
             <Col md={{ span: 1, offset: 11 }}>
-              <Button variant="outline-success" onClick={() => navigate("new")}>
-                <BsPersonFillAdd />
-              </Button>
+              <AddButton onClick={() => navigate("new")} title="New user" />
             </Col>
             {showDeleteConfirmation.visible && (
               <DeleteUser userData={showDeleteConfirmation.data!} onClose={onDeleteUserHandler} />

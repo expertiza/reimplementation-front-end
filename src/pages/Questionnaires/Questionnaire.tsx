@@ -3,7 +3,6 @@ import { Button, Col, Container, Modal, Row } from "react-bootstrap";
 import { Outlet, useLoaderData, useLocation, useNavigate } from "react-router-dom";
 import React, { useCallback, useMemo, useState, useEffect } from "react";
 import { questionnaireColumns } from "./QuestionnaireColumns";
-import { IoIosAddCircle } from "react-icons/io";
 import { IItem, QuestionnaireResponse, getQuestionnaireTypes } from "./QuestionnaireUtils";
 import { Row as TRow } from "@tanstack/react-table";
 import Table from "components/Table/Table";
@@ -12,6 +11,7 @@ import { useDispatch } from "react-redux";
 import { alertActions } from "store/slices/alertSlice";
 import useAPI from "hooks/useAPI";
 import DeleteQuestionnaire from "./QuestionnaireDelete";
+import AddButton from "../../components/AddButton";
 
 const Questionnaires = () => {
   const navigate = useNavigate();
@@ -109,15 +109,7 @@ const Questionnaires = () => {
               />
             </Col>
             <Col className="d-flex justify-content-end">
-              <Button
-                variant="link"
-                onClick={() => setShowTypeModal(true)}
-                title="New Questionnaire"
-                aria-label="New Questionnaire"
-                className="p-0"
-              >
-                <IoIosAddCircle size={38} color="#6abf69" />
-              </Button>
+              <AddButton onClick={() => setShowTypeModal(true)} title="New questionnaire" />
             </Col>
           </Row>
 

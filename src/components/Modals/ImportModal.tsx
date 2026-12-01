@@ -16,6 +16,7 @@ import {
 import useAPI from "../../hooks/useAPI";
 import { HttpMethod } from "../../utils/httpMethods";
 import PreviewTable from "../Table/Table";
+import { getModelLabel } from "./modelLabels";
 import { ColumnDef } from "@tanstack/react-table";
 
 /* ----------------------------------------
@@ -92,6 +93,13 @@ const Icon: React.FC<{
   </svg>
 ));
 Icon.displayName = "Icon";
+
+/** Readable labels for the backend duplicate-handling actions. */
+const DUPLICATE_ACTION_LABELS: Record<string, string> = {
+  SkipRecordAction: "Skip importing if the record exists",
+  UpdateExistingRecordAction: "Update the existing record with the imported data",
+  ChangeOffendingFieldAction: "Change the conflicting field so the record is unique",
+};
 
 /* ----------------------------------------
  *  Props
@@ -277,7 +285,9 @@ const ImportModal: React.FC<ImportModalProps> = ({ show, onHide, modelClass, ext
       const formData = new FormData();
       formData.append("csv_file", file!);
       formData.append("use_headers", String(useHeader));
-      Object.entries(extraParams ?? {}).forEach(([key, value]) => formData.append(key, String(value)));
+      Object.entries(extraParams ?? {}).forEach(([key, value]) =>
+        formData.append(key, String(value))
+      );
 
       if (duplicateAction) {
         formData.append("dup_action", duplicateAction);
@@ -378,7 +388,9 @@ const ImportModal: React.FC<ImportModalProps> = ({ show, onHide, modelClass, ext
         contentClassName="border border-2"
       >
         <Modal.Header closeButton style={{ ...STANDARD_TEXT, background: "#f7f8fa" }}>
-          <Modal.Title style={{ fontSize: 18, fontWeight: 600 }}>Import {modelClass}</Modal.Title>
+          <Modal.Title style={{ fontSize: 18, fontWeight: 600 }}>
+            Import {getModelLabel(modelClass)}
+          </Modal.Title>
         </Modal.Header>
 
         <Modal.Body style={{ ...STANDARD_TEXT }}>
@@ -518,7 +530,7 @@ const ImportModal: React.FC<ImportModalProps> = ({ show, onHide, modelClass, ext
                           style={TABLE_TEXT}
                           checked={duplicateAction === action}
                           onChange={() => setDuplicateAction(action)}
-                          label={action}
+                          label={DUPLICATE_ACTION_LABELS[action] ?? action}
                         />
                         <OverlayTrigger
                           placement="right"
@@ -551,8 +563,8 @@ const ImportModal: React.FC<ImportModalProps> = ({ show, onHide, modelClass, ext
                       label="Create accounts for usernames that do not exist yet"
                     />
                     <div style={{ ...STANDARD_TEXT, fontSize: 12, color: "#666" }}>
-                      Rows for new usernames must include name and email. New accounts are students
-                      with a random password (they need to reset it); no email is sent.
+                      Rows for new usernames must include name and email. New accounts are assigned
+                      a new password which the user must reset.
                     </div>
                   </Col>
                 </Row>
@@ -593,7 +605,7 @@ const ImportModal: React.FC<ImportModalProps> = ({ show, onHide, modelClass, ext
       >
         <Modal.Header closeButton style={{ ...STANDARD_TEXT, background: "#f7f8fa" }}>
           <Modal.Title style={{ fontSize: 18, fontWeight: 600 }}>
-            Confirm Import - {modelClass}
+            Confirm import - {getModelLabel(modelClass)}
           </Modal.Title>
         </Modal.Header>
 

@@ -70,13 +70,6 @@ export const participantColumns = (handleEdit: Fn, handleDelete: Fn) => [
         enableColumnFilter: false,
         enableGlobalFilter: false,
       }),
-      columnHelper.accessor("email_on_review_of_review", {
-        cell: tickCell("Email on meta review"),
-        header: "Meta Review",
-        enableSorting: false,
-        enableColumnFilter: false,
-        enableGlobalFilter: false,
-      }),
     ],
   }),
   columnHelper.accessor("institution.name", {

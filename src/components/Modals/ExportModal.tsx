@@ -3,6 +3,7 @@ import React, { useEffect, useState, memo, useCallback } from "react";
 import { Modal, Button, Form, Row, Col, OverlayTrigger, Tooltip } from "react-bootstrap";
 import useAPI from "../../hooks/useAPI";
 import { HttpMethod } from "../../utils/httpMethods";
+import { getModelLabel } from "./modelLabels";
 
 /* =============================================================================
    Shared visual style — same as CreateTeams.tsx
@@ -218,7 +219,9 @@ const ExportModal: React.FC<ExportModal> = ({ show, onHide, modelClass, extraPar
       const orderedFields = allFields.filter((f) => selectedFields.includes(f));
 
       formData.append("ordered_fields", JSON.stringify(orderedFields));
-      Object.entries(extraParams ?? {}).forEach(([key, value]) => formData.append(key, String(value)));
+      Object.entries(extraParams ?? {}).forEach(([key, value]) =>
+        formData.append(key, String(value))
+      );
 
       let url = `/export/${modelClass}`;
 
@@ -259,7 +262,9 @@ const ExportModal: React.FC<ExportModal> = ({ show, onHide, modelClass, extraPar
       contentClassName="border border-2"
     >
       <Modal.Header closeButton style={{ ...STANDARD_TEXT, background: "#f7f8fa" }}>
-        <Modal.Title style={{ fontSize: 18, fontWeight: 600 }}>Export {modelClass}</Modal.Title>
+        <Modal.Title style={{ fontSize: 18, fontWeight: 600 }}>
+          Export {getModelLabel(modelClass)}
+        </Modal.Title>
       </Modal.Header>
 
       <Modal.Body style={{ ...STANDARD_TEXT }}>

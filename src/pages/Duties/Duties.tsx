@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Button, Col, Container, Row } from "react-bootstrap";
+import { Col, Container, Row } from "react-bootstrap";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import Table from "components/Table/Table";
@@ -10,6 +10,7 @@ import DutyEditor from "./DutyEditor";
 import DutyDelete from "./DutyDelete";
 import { RootState } from "store/store";
 import { ROLE } from "utils/interfaces";
+import AddButton from "../../components/AddButton";
 
 const Duties = () => {
   const { data: dutiesRes, error, isLoading, sendRequest: fetchDuties } = useAPI();
@@ -100,12 +101,10 @@ const Duties = () => {
           {/* create new (+) like Courses/Assignments */}
           <Row>
             <Col md={{ span: 1, offset: 11 }} style={{ paddingBottom: "10px" }}>
-              <Button
-                variant="outline-success"
+              <AddButton
                 onClick={() => setShowEditor({ visible: true, mode: "create" })}
-              >
-                +
-              </Button>
+                title="New duty"
+              />
             </Col>
           </Row>
 

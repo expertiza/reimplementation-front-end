@@ -1,13 +1,13 @@
 import { useCallback, useMemo, useState } from "react";
 import { Outlet, useLoaderData, useNavigate } from "react-router-dom";
-import { Button, Col, Container, Row } from "react-bootstrap";
+import { Col, Container, Row } from "react-bootstrap";
 import { Row as TRow } from "@tanstack/react-table";
 import Table from "../../components/Table/Table";
 import { institutionColumns as INSTITUTION_COLUMNS } from "./institutionColumns";
 import axiosClient from "../../utils/axios_client";
 import InstitutionDelete from "./InstitutionDelete";
-import { BsPlusSquareFill } from "react-icons/bs";
 import { IInstitution } from "../../utils/interfaces";
+import AddButton from "../../components/AddButton";
 
 /**
  * @author Ankur Mundra on June, 2023
@@ -57,9 +57,7 @@ const Institutions = () => {
           </Row>
           <Row>
             <Col md={{ span: 1, offset: 8 }}>
-              <Button variant="outline-success" onClick={() => navigate("new")}>
-                <BsPlusSquareFill />
-              </Button>
+              <AddButton onClick={() => navigate("new")} title="New institution" />
             </Col>
             {showDeleteConfirmation.visible && (
               <InstitutionDelete

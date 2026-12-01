@@ -1,13 +1,13 @@
 import { useCallback, useMemo, useState } from "react";
 import { Outlet, useLoaderData, useNavigate } from "react-router-dom";
-import { Button, Col, Container, Row } from "react-bootstrap";
+import { Col, Container, Row } from "react-bootstrap";
 import { Row as TRow } from "@tanstack/react-table";
 import Table from "../../components/Table/Table";
 import axiosClient from "../../utils/axios_client";
-import { BsPlusSquareFill } from "react-icons/bs";
 import { IRole } from "../../utils/interfaces";
 import { roleColumns as ROLE_COLUMNS } from "./roleColumns";
 import DeleteRole from "./RoleDelete";
+import AddButton from "../../components/AddButton";
 
 /**
  * @author Ankur Mundra on June, 2023
@@ -53,9 +53,7 @@ const Roles = () => {
           </Row>
           <Row className="mb-1">
             <Col md={{ span: 1, offset: 8 }}>
-              <Button variant="outline-success" onClick={() => navigate("new")}>
-                <BsPlusSquareFill />
-              </Button>
+              <AddButton onClick={() => navigate("new")} title="New role" />
             </Col>
             {showDeleteConfirmation.visible && (
               <DeleteRole roleData={showDeleteConfirmation.data!} onClose={onDeleteRoleHandler} />

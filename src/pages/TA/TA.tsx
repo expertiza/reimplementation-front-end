@@ -4,15 +4,14 @@ import { Row as TRow } from "@tanstack/react-table";
 import Table from "../../components/Table/Table";
 import useAPI from "../../hooks/useAPI";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Button, Col, Container, Modal, Row } from "react-bootstrap";
-import { BsPersonFillAdd } from "react-icons/bs";
+import { Col, Container, Modal, Row } from "react-bootstrap";
 import { useDispatch, useSelector } from "react-redux";
 import { Outlet, useLocation, useNavigate, useParams } from "react-router-dom";
 import { alertActions } from "../../store/slices/alertSlice";
 import { RootState } from "../../store/store";
 import { ITAResponse, ROLE } from "../../utils/interfaces";
 import { TAColumns as TA_COLUMNS } from "./TAColumns";
-import ColumnButton from "../../components/ColumnButton";
+import AddButton from "../../components/AddButton";
 import DeleteTA from "./TADelete";
 
 /**
@@ -87,21 +86,7 @@ const TAs = () => {
             </Row>
             <Row>
               <Col md={{ span: 1, offset: 11 }} style={{ paddingBottom: "10px" }}>
-                <ColumnButton
-                  id="add-ta"
-                  variant="outline-success"
-                  size="lg"
-                  className="ms-sm-2"
-                  onClick={() => navigate("new")}
-                  tooltip="Add TA to this course"
-                  icon={
-                    <img
-                      src="/assets/images/add-ta-24.png"
-                      alt="Assign TA"
-                      style={{ width: "20px", height: "20px" }}
-                    />
-                  }
-                />
+                <AddButton onClick={() => navigate("new")} title="Add TA to this course" />
               </Col>
             </Row>
             {tableData.length === 0 ? (

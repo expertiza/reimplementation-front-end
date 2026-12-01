@@ -69,8 +69,10 @@ describe("ImportModal", () => {
     await screen.findByText(/External fields/i);
 
     // Duplicate handling radios
-    expect(screen.getByText("SkipRecordAction")).toBeInTheDocument();
-    expect(screen.getByText("UpdateExistingRecordAction")).toBeInTheDocument();
+    expect(screen.getByText("Skip importing if the record exists")).toBeInTheDocument();
+    expect(
+      screen.getByText("Update the existing record with the imported data")
+    ).toBeInTheDocument();
     const [skipRadio, overwriteRadio] = screen.getAllByRole("radio") as HTMLInputElement[];
 
     expect(skipRadio).toBeInTheDocument();
@@ -147,7 +149,7 @@ describe("ImportModal", () => {
       await user.click(importButton);
     });
 
-    await screen.findByText(/Confirm Import - Item/i);
+    await screen.findByText(/Confirm import - items/i);
     await screen.findByText("user@example.com");
     await screen.findByText("Test User");
   });
@@ -215,9 +217,14 @@ describe("ImportModal", () => {
     });
     await screen.findByText(/Mandatory fields/i);
 
-    const fakeFile = { name: "roster.csv", text: vi.fn().mockResolvedValue("email\nuser1@example.com") };
+    const fakeFile = {
+      name: "roster.csv",
+      text: vi.fn().mockResolvedValue("email\nuser1@example.com"),
+    };
     await act(async () => {
-      fireEvent.change(screen.getByLabelText(/CSV file/i), { target: { files: [fakeFile] as any } });
+      fireEvent.change(screen.getByLabelText(/CSV file/i), {
+        target: { files: [fakeFile] as any },
+      });
     });
     await act(async () => {
       await user.click(screen.getByRole("button", { name: /^import$/i }));
@@ -226,7 +233,9 @@ describe("ImportModal", () => {
       await user.click(await screen.findByRole("button", { name: /confirm & import/i }));
     });
 
-    const postCall = sendImportSpy.mock.calls.find(([cfg]) => cfg?.method && cfg?.data instanceof FormData);
+    const postCall = sendImportSpy.mock.calls.find(
+      ([cfg]) => cfg?.method && cfg?.data instanceof FormData
+    );
     expect(postCall).toBeDefined();
     const form: FormData = postCall![0].data;
     expect(form.get("assignment_id")).toBe("7");
@@ -248,9 +257,14 @@ describe("ImportModal", () => {
     });
     await user.click(await screen.findByLabelText(/Create accounts for usernames/i));
 
-    const fakeFile = { name: "roster.csv", text: vi.fn().mockResolvedValue("email\nuser1@example.com") };
+    const fakeFile = {
+      name: "roster.csv",
+      text: vi.fn().mockResolvedValue("email\nuser1@example.com"),
+    };
     await act(async () => {
-      fireEvent.change(screen.getByLabelText(/CSV file/i), { target: { files: [fakeFile] as any } });
+      fireEvent.change(screen.getByLabelText(/CSV file/i), {
+        target: { files: [fakeFile] as any },
+      });
     });
     await act(async () => {
       await user.click(screen.getByRole("button", { name: /^import$/i }));

@@ -5,8 +5,6 @@ import ImportExportToolbar from "../../components/Modals/ImportExportToolbar";
 import Table from "components/Table/Table";
 import useAPI from "../../hooks/useAPI";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Button } from "react-bootstrap";
-import { IoIosAddCircle } from "react-icons/io";
 import { useDispatch, useSelector } from "react-redux";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { alertActions } from "../../store/slices/alertSlice";
@@ -24,6 +22,7 @@ import DeleteCourse from "./CourseDelete";
 import AssignmentDelete from "../Assignments/AssignmentDelete";
 import { getInstructorDisplayName, mergeDataAndNamesAndInstructors } from "./CourseUtil";
 import { formatDate } from "../../utils/util";
+import AddButton from "../../components/AddButton";
 
 type UnifiedRow = Record<string, any>;
 
@@ -313,20 +312,17 @@ const Courses = () => {
             Manage Courses &amp; Assignments
           </h1>
           {hasAllPrivilegesOf(auth.user?.role, ROLE.INSTRUCTOR) && (
-            <Button
-              variant="link"
-              onClick={() => navigate("new")}
-              title="New Course"
-              className="p-0"
-            >
-              <IoIosAddCircle size={38} color="#6abf69" />
-            </Button>
+            <AddButton onClick={() => navigate("new")} title="New course" />
           )}
         </div>
 
         {hasAllPrivilegesOf(auth.user?.role, ROLE.INSTRUCTOR) && (
           <div className="mb-3 d-flex flex-wrap gap-4">
-            <ImportExportToolbar label="courses" modelClass="Course" onImported={() => window.location.reload()} />
+            <ImportExportToolbar
+              label="courses"
+              modelClass="Course"
+              onImported={() => window.location.reload()}
+            />
           </div>
         )}
 

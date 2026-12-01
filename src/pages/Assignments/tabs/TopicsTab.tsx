@@ -7,6 +7,7 @@ import { BsPersonPlusFill } from "react-icons/bs";
 import TopicsTable from "pages/Assignments/components/TopicsTable";
 import DeleteTopics from "../TopicDelete";
 import { OverlayTrigger, Tooltip } from "react-bootstrap";
+import AddButton from "../../../components/AddButton";
 
 // --- Interface Modifications ---
 // Assuming these interfaces are defined elsewhere and imported
@@ -518,9 +519,7 @@ const TopicsTab = ({
 
         {/* Action Buttons */}
         <div className="d-flex flex-wrap gap-2 justify-content-start mb-3 mt-3">
-          <Button variant="success" onClick={handleShowNewTopic}>
-            New topic
-          </Button>
+          <AddButton onClick={handleShowNewTopic} title="New topic" />
           <Button variant="secondary" onClick={handleShowImport}>
             Import topics
           </Button>

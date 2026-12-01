@@ -2,7 +2,7 @@ import { Row as TRow } from "@tanstack/react-table";
 import Table from "../../components/Table/Table";
 import useAPI from "../../hooks/useAPI";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Button, Col, Container, Row } from "react-bootstrap";
+import { Col, Container, Row } from "react-bootstrap";
 
 import { useDispatch, useSelector } from "react-redux";
 import { Outlet, useLocation, useNavigate, useParams } from "react-router-dom";
@@ -13,6 +13,7 @@ import ImportModal from "../../components/Modals/ImportModal";
 import ExportModal from "../../components/Modals/ExportModal";
 import DeleteParticipant from "./ParticipantDelete";
 import { participantColumns as PARPTICIPANT_COLUMNS } from "./participantColumns";
+import AddButton from "../../components/AddButton";
 
 /**
  * @author Atharva Thorve on October, 2023
@@ -65,7 +66,16 @@ const Participants: React.FC<IModel> = ({ type, id }) => {
       ? `/participants/assignment/${assignmentId}`
       : `/participants/${type}/${id}`;
     fetchParticipants({ url });
-  }, [fetchParticipants, location, showDeleteConfirmation.visible, auth.user.id, type, id, assignmentId, refreshKey]);
+  }, [
+    fetchParticipants,
+    location,
+    showDeleteConfirmation.visible,
+    auth.user.id,
+    type,
+    id,
+    assignmentId,
+    refreshKey,
+  ]);
 
   // Error alert
   useEffect(() => {
@@ -134,19 +144,16 @@ const Participants: React.FC<IModel> = ({ type, id }) => {
             {assignmentId && (
               <Col>
                 <button style={toolbarLink} onClick={() => setShowImportModal(true)}>
-                  Import participants
+                  Import participants for this assignment
                 </button>
                 <span style={pipe}>|</span>
                 <button style={toolbarLink} onClick={() => setShowExportModal(true)}>
-                  Export participants
+                  Export participants for this assignment
                 </button>
               </Col>
             )}
             <Col md={{ span: 1, offset: 11 }}>
-              <Button className="btn btn-md" variant="success" onClick={() => navigate("new")}>
-                <img src="/assets/icons/add-participant-24.png" alt="Add" width="16" height="16" />{" "}
-                Add
-              </Button>
+              <AddButton onClick={() => navigate("new")} title="New participant" />
             </Col>
             {showDeleteConfirmation.visible && (
               <DeleteParticipant
