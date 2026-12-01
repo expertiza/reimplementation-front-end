@@ -52,28 +52,21 @@ export const participantColumns = (handleEdit: Fn, handleDelete: Fn) => [
     enableColumnFilter: false,
   }),
 
-  columnHelper.group({
-    id: "email_preferences",
-    header: "Email Preferences",
-    meta: { whiteSpace: "nowrap" },
-    columns: [
-      columnHelper.accessor("email_on_review", {
-        cell: tickCell("Email on review"),
-        meta: { width: "60px", minWidth: "60px", maxWidth: "60px" },
-        header: "Review",
-        enableSorting: false,
-        enableColumnFilter: false,
-        enableGlobalFilter: false,
-      }),
-      columnHelper.accessor("email_on_submission", {
-        cell: tickCell("Email on submission"),
-        meta: { width: "60px", minWidth: "60px", maxWidth: "60px" },
-        header: "Submit",
-        enableSorting: false,
-        enableColumnFilter: false,
-        enableGlobalFilter: false,
-      }),
-    ],
+  columnHelper.accessor("email_on_review", {
+    cell: tickCell("Email on review"),
+    header: "Email: Review",
+    meta: { width: "120px", minWidth: "120px" },
+    enableSorting: false,
+    enableColumnFilter: false,
+    enableGlobalFilter: false,
+  }),
+  columnHelper.accessor("email_on_submission", {
+    cell: tickCell("Email on submission"),
+    header: "Email: Submit",
+    meta: { width: "120px", minWidth: "120px" },
+    enableSorting: false,
+    enableColumnFilter: false,
+    enableGlobalFilter: false,
   }),
   columnHelper.accessor("institution.name", {
     id: "institution",
