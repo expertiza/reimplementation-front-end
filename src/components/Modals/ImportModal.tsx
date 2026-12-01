@@ -219,15 +219,6 @@ const ImportModal: React.FC<ImportModalProps> = ({ show, onHide, modelClass, ext
     return f.charAt(0).toUpperCase() + f.slice(1);
   };
 
-  /** Format fields for multiline tooltip display */
-  const formatTooltipList = (fields: string[]) => {
-    return (
-      <div style={{ whiteSpace: "pre-line" }}>
-        {fields.map((f) => transformField(f)).join("\n")}
-      </div>
-    );
-  };
-
   /* ---------------------------------------------------------
    * Once metadata arrives from backend, populate state
    * --------------------------------------------------------- */
@@ -473,56 +464,18 @@ const ImportModal: React.FC<ImportModalProps> = ({ show, onHide, modelClass, ext
               <Row className="mb-3">
                 <Col>
                   <div style={TABLE_TEXT}>
-                    {/* Mandatory fields */}
-                    <div className="d-flex align-items-center">
-                      <strong>Mandatory fields</strong>
-                      <OverlayTrigger
-                        placement="right"
-                        overlay={
-                          <Tooltip id="mandatory-fields-tip">
-                            {formatTooltipList(mandatoryFields)}
-                          </Tooltip>
-                        }
-                      >
-                        <span style={{ cursor: "help", marginLeft: 6 }}>
-                          <Icon name="info" size={16} />
-                        </span>
-                      </OverlayTrigger>
-                    </div>
-
-                    {/* Optional fields */}
-                    <div className="d-flex align-items-center">
-                      <strong>Optional fields</strong>
-                      <OverlayTrigger
-                        placement="right"
-                        overlay={
-                          <Tooltip id="optional-fields-tip">
-                            {formatTooltipList(optionalFields)}
-                          </Tooltip>
-                        }
-                      >
-                        <span style={{ cursor: "help", marginLeft: 6 }}>
-                          <Icon name="info" size={16} />
-                        </span>
-                      </OverlayTrigger>
-                    </div>
-
-                    {/* External fields */}
-                    <div className="d-flex align-items-center">
-                      <strong>External fields</strong>
-                      <OverlayTrigger
-                        placement="right"
-                        overlay={
-                          <Tooltip id="external-fields-tip">
-                            {formatTooltipList(externalFields)}
-                          </Tooltip>
-                        }
-                      >
-                        <span style={{ cursor: "help", marginLeft: 6 }}>
-                          <Icon name="info" size={16} />
-                        </span>
-                      </OverlayTrigger>
-                    </div>
+                    {[
+                      { title: "Mandatory fields", fields: mandatoryFields },
+                      { title: "Optional fields", fields: optionalFields },
+                      { title: "External fields", fields: externalFields },
+                    ].map(({ title, fields }) => (
+                      <div key={title}>
+                        <strong>{title}</strong>
+                        <div style={{ ...STANDARD_TEXT, lineHeight: "1.5em", marginBottom: 6 }}>
+                          {fields.length > 0 ? fields.map(transformField).join(", ") : "None"}
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 </Col>
               </Row>
