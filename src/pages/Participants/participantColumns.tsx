@@ -30,12 +30,6 @@ export const participantColumns = (handleEdit: Fn, handleDelete: Fn) => [
     enableSorting: true,
   }),
 
-  columnHelper.accessor("full_name", {
-    header: "Full Name",
-    enableSorting: true,
-    enableMultiSort: true,
-  }),
-
   columnHelper.accessor("email", {
     header: "Email",
   }),
