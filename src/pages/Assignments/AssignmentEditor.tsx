@@ -119,6 +119,10 @@ const GradeOutOfBoundsChecker: React.FC<{ assignmentId: string | null }> = ({ as
   );
 };
 
+// New assignments get a round 1 submission deadline this many days from now
+const DEFAULT_SUBMISSION_DEADLINE_DAYS = 14;
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
 const initialValues: IAssignmentFormValues = {
   name: "",
   directory_path: "",
@@ -228,10 +232,10 @@ const AssignmentEditor: React.FC<IEditor> = ({ mode }) => {
   // for any field that is null/undefined in assignmentData, fall back to initialValues.
   const getInitialValues = (): IAssignmentFormValues => {
     if (mode !== "update" || !assignmentData) {
-      // New assignments start with a round 1 submission deadline two weeks from now
+      // date_time[0] is the "Review 1: Submission" row on the Due dates tab
       return {
         ...initialValues,
-        date_time: { 0: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000) },
+        date_time: { 0: new Date(Date.now() + DEFAULT_SUBMISSION_DEADLINE_DAYS * MS_PER_DAY) },
       };
     }
 
