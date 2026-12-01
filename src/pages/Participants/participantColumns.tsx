@@ -25,12 +25,12 @@ export const participantColumns = (handleEdit: Fn, handleDelete: Fn) => [
     enableSorting: false,
   }),
 
-  columnHelper.accessor("name", {
-    header: "Participant Name",
+  columnHelper.accessor("username", {
+    header: "Username",
     enableSorting: true,
   }),
 
-  columnHelper.accessor("full_name", {
+  columnHelper.accessor("name", {
     header: "Name",
     enableSorting: true,
     enableMultiSort: true,

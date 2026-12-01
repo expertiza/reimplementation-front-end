@@ -116,8 +116,8 @@ const Participants: React.FC<IModel> = ({ type, id }) => {
       const u = p.user || {};
       return {
         ...p,
+        username: u.username ?? p.username,
         name: u.name ?? p.name,
-        full_name: u.full_name ?? p.full_name,
         email: u.email ?? p.email,
         role: u.role ?? p.role,
         parent: u.parent ?? p.parent,

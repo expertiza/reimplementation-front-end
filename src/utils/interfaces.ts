@@ -48,6 +48,7 @@ export interface IUserResponse {
 
 export interface IParticipantResponse {
   id: number;
+  username?: string;
   name: string;
   email: string;
   full_name: string;
