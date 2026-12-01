@@ -228,7 +228,11 @@ const AssignmentEditor: React.FC<IEditor> = ({ mode }) => {
   // for any field that is null/undefined in assignmentData, fall back to initialValues.
   const getInitialValues = (): IAssignmentFormValues => {
     if (mode !== "update" || !assignmentData) {
-      return initialValues;
+      // New assignments start with a round 1 submission deadline two weeks from now
+      return {
+        ...initialValues,
+        date_time: { 0: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000) },
+      };
     }
 
     const merged: any = { ...assignmentData };
