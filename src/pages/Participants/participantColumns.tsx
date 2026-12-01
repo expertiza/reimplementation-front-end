@@ -54,16 +54,28 @@ export const participantColumns = (handleEdit: Fn, handleDelete: Fn) => [
 
   columnHelper.accessor("email_on_review", {
     cell: tickCell("Email on review"),
-    header: "Email: Review",
-    meta: { width: "120px", minWidth: "120px" },
+    header: () => (
+      <>
+        Email
+        <br />
+        Review
+      </>
+    ),
+    meta: { width: "70px", minWidth: "70px", maxWidth: "70px" },
     enableSorting: false,
     enableColumnFilter: false,
     enableGlobalFilter: false,
   }),
   columnHelper.accessor("email_on_submission", {
     cell: tickCell("Email on submission"),
-    header: "Email: Submit",
-    meta: { width: "120px", minWidth: "120px" },
+    header: () => (
+      <>
+        Email
+        <br />
+        Submit
+      </>
+    ),
+    meta: { width: "70px", minWidth: "70px", maxWidth: "70px" },
     enableSorting: false,
     enableColumnFilter: false,
     enableGlobalFilter: false,
