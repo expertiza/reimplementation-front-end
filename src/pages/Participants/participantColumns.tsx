@@ -55,6 +55,7 @@ export const participantColumns = (handleEdit: Fn, handleDelete: Fn) => [
   columnHelper.group({
     id: "email_preferences",
     header: "Email Preferences",
+    meta: { whiteSpace: "nowrap" },
     columns: [
       columnHelper.accessor("email_on_review", {
         cell: tickCell("Email on review"),
