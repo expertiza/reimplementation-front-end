@@ -55,7 +55,7 @@ const describeServerError = (err: unknown): string => {
 
 interface TeamMember {
   id: string; // User ID
-  name: string; // User's full name
+  name: string; // User's name
 }
 
 interface AssignedTeam {

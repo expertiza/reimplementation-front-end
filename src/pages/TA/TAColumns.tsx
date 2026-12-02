@@ -22,7 +22,7 @@ export const TAColumns = (handleDelete: Fn) => [
     enableSorting: true,
   }),
   columnHelper.accessor("name", {
-    header: "Full Name",
+    header: "Name",
     enableSorting: true,
     enableMultiSort: true,
   }),
