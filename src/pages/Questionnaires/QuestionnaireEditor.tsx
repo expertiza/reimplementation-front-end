@@ -79,7 +79,7 @@ const QuestionnaireEditor: React.FC<IEditor> = ({ mode }) => {
 
   const onSubmit = async (values: QuestionnaireFormValues) => {
     // Only assign ownership on create; editing must not reassign the instructor.
-    if (mode === "create" || values.instructor_id == null) {
+    if (mode === "create") {
       values.instructor_id = auth.user.id;
     }
     console.log("Submit:", values);
