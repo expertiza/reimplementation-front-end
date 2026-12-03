@@ -3,7 +3,7 @@ import Table from "components/Table/Table";
 import { QuestionnaireTypes, QuestionnaireType } from "./QuestionnaireUtils";
 import { ColumnDef } from "@tanstack/react-table";
 import { useNavigate } from "react-router-dom";
-import { FaPlus } from "react-icons/fa";
+import { IoIosAddCircle } from "react-icons/io";
 import useAPI from "hooks/useAPI";
 import { useEffect } from "react";
 import { useMemo } from "react";
@@ -24,6 +24,7 @@ const QuestionnaireTypeTable: React.FC<QuestionnaireTypeTableProps> = ({ onClose
 
   const data: TableRow[] = useMemo(() => {
     if (questionnaireTypes?.data?.length) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       return questionnaireTypes.data.map((t: any) => ({
         type: t.name ?? t, // handle case where backend returns object or string
       }));
@@ -57,20 +58,12 @@ const QuestionnaireTypeTable: React.FC<QuestionnaireTypeTableProps> = ({ onClose
       cell: ({ row }) => {
         const type = row.original.type;
         return (
-          <FaPlus
+          <IoIosAddCircle
             onClick={() => onCreate(type)}
-            style={{
-              cursor: "pointer",
-              transition: "all 0.2s",
-              color: "#0d6efd",
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.color = "#0a58ca";
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.color = "#0d6efd";
-            }}
-            size={16}
+            size={26}
+            color="#2e8b3e"
+            title={`New ${type}`}
+            style={{ cursor: "pointer" }}
           />
         );
       },
