@@ -28,6 +28,7 @@ export const participantColumns = (handleEdit: Fn, handleDelete: Fn) => [
   columnHelper.accessor("username", {
     header: "Username",
     enableSorting: true,
+    meta: { width: "150px", minWidth: "150px", maxWidth: "150px" },
   }),
 
   columnHelper.accessor("name", {
