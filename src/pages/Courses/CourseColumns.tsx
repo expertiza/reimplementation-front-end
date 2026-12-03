@@ -350,13 +350,9 @@ export const courseColumns = (
                 disabled
                 aria-label="Export Assignment"
                 className="p-0"
-                style={{ opacity: 0.4, pointerEvents: "none" }}
+                style={{ color: "#8b5e3c", opacity: 0.5, pointerEvents: "none" }}
               >
-                <img
-                  src="/assets/icons/export-temp.png"
-                  alt="Export"
-                  style={{ width: "20px", height: "20px" }}
-                />
+                <BsBoxArrowUp size={20} />
               </Button>
             </span>
           </OverlayTrigger>
