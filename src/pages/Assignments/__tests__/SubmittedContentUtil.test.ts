@@ -4,6 +4,8 @@ import {
   deleteFiles,
   downloadFile,
   listFiles,
+  downloadReviewFile,
+  listReviewFiles,
   removeHyperlink,
   submitFile,
   submitHyperlink,
@@ -35,6 +37,29 @@ describe("SubmittedContentUtil", () => {
       params: { id: 123, "folder[name]": "/diagrams" },
     });
     expect(result).toEqual({ files: [], folders: [], hyperlinks: [] });
+  });
+
+  test("downloadReviewFile is keyed by the review mapping and fetches a blob", async () => {
+    const blob = new Blob(["work"]);
+    mockedClient.get.mockResolvedValueOnce({ data: blob });
+
+    const result = await downloadReviewFile(4, 12, "report.pdf", "/");
+
+    expect(mockedClient.get).toHaveBeenCalledWith("/assignments/4/student_review/12/download", {
+      params: { "current_folder[name]": "/", download: "report.pdf" },
+      responseType: "blob",
+    });
+    expect(result).toBe(blob);
+  });
+
+  test("listReviewFiles is keyed by the review mapping, not a participant id", async () => {
+    mockedClient.get.mockResolvedValueOnce({ data: { files: [], folders: [], hyperlinks: [] } });
+
+    await listReviewFiles(4, 12, "/docs");
+
+    expect(mockedClient.get).toHaveBeenCalledWith("/assignments/4/student_review/12/list_files", {
+      params: { "folder[name]": "/docs" },
+    });
   });
 
   test("submitFile posts multipart form data with uploaded_file", async () => {
