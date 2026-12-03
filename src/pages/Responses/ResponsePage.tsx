@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import axiosClient from "utils/axios_client";
 import styles from "./ResponsePage.module.css";
+import ReviewSubmission from "./ReviewSubmission";
 
 // ─── Shape of data returned by GET /assignments/:aid/student_review/:mid/form ───
 
@@ -393,6 +394,10 @@ const ResponsePage: React.FC = () => {
         <div className={styles.submittedBanner}>
           This review has been submitted and is read-only.
         </div>
+      )}
+
+      {assignmentId && mappingId && (
+        <ReviewSubmission assignmentId={assignmentId} mappingId={mappingId} />
       )}
 
       {!questionnaire ? (

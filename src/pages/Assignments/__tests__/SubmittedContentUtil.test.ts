@@ -4,6 +4,7 @@ import {
   deleteFiles,
   downloadFile,
   listFiles,
+  listReviewFiles,
   removeHyperlink,
   submitFile,
   submitHyperlink,
@@ -35,6 +36,16 @@ describe("SubmittedContentUtil", () => {
       params: { id: 123, "folder[name]": "/diagrams" },
     });
     expect(result).toEqual({ files: [], folders: [], hyperlinks: [] });
+  });
+
+  test("listReviewFiles is keyed by the review mapping, not a participant id", async () => {
+    mockedClient.get.mockResolvedValueOnce({ data: { files: [], folders: [], hyperlinks: [] } });
+
+    await listReviewFiles(4, 12, "/docs");
+
+    expect(mockedClient.get).toHaveBeenCalledWith("/assignments/4/student_review/12/list_files", {
+      params: { "folder[name]": "/docs" },
+    });
   });
 
   test("submitFile posts multipart form data with uploaded_file", async () => {

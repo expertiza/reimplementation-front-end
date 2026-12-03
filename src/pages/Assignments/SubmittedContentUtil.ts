@@ -92,6 +92,29 @@ export const listFiles = async (
 };
 
 /**
+ * GET /assignments/:assignmentId/student_review/:mappingId/list_files
+ *
+ * The reviewer's view of the reviewee team's submission. Same response shape as
+ * {@link listFiles}, but keyed by the review mapping so the reviewer never needs
+ * a participant id from the other team.
+ */
+export const listReviewFiles = async (
+  assignmentId: number | string,
+  mappingId: number | string,
+  folder = "/"
+): Promise<IListFilesResponse> => {
+  try {
+    const response = await axiosClient.get<IListFilesResponse>(
+      `/assignments/${assignmentId}/student_review/${mappingId}/list_files`,
+      { params: { "folder[name]": folder } }
+    );
+    return response.data;
+  } catch (error) {
+    throw toError(error);
+  }
+};
+
+/**
  * POST /submitted_content/submit_file
  *
  * `unzip` is only honoured for .zip uploads; the server expands the archive into
