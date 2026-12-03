@@ -14,7 +14,7 @@ describe("ReviewSubmission", () => {
     vi.clearAllMocks();
   });
 
-  test("shows the reviewee team's hyperlinks and files", async () => {
+  test("shows the reviewee team's files and hyperlinks", async () => {
     mockedList.mockResolvedValueOnce({
       current_folder: "/",
       hyperlinks: ["https://github.com/team/repo"],
@@ -31,12 +31,13 @@ describe("ReviewSubmission", () => {
     expect(mockedList).toHaveBeenCalledWith("4", "12");
   });
 
-  test("says there is no submission when the team has nothing", async () => {
+  test("says no files and no hyperlinks were submitted when the team has nothing", async () => {
     mockedList.mockResolvedValueOnce({ hyperlinks: [], files: [], folders: [] });
 
     render(<ReviewSubmission assignmentId="4" mappingId="12" />);
 
-    expect(await screen.findByText("No submission")).toBeInTheDocument();
+    expect(await screen.findByText("No files submitted yet.")).toBeInTheDocument();
+    expect(screen.getByText("No hyperlinks submitted yet.")).toBeInTheDocument();
   });
 
   test("shows the error without breaking the page", async () => {
