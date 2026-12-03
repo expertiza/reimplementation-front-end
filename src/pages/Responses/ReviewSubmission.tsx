@@ -18,8 +18,7 @@ interface ReviewSubmissionProps {
 
 /**
  * Read-only view of the reviewee team's submission (files and hyperlinks), shown above the
- * rubric like the review page in the old Expertiza. Like the Your work page, only the team's
- * top folder is listed: nothing in the UI creates subfolders.
+ * rubric like the review page in the old Expertiza.
  */
 const ReviewSubmission: React.FC<ReviewSubmissionProps> = ({ assignmentId, mappingId }) => {
   const [listing, setListing] = useState<IListFilesResponse | null>(null);
