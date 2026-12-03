@@ -294,8 +294,13 @@ export const transformAssignmentRequest = (values: IAssignmentFormValues): strin
     review_rubric_varies_by_topic: values.review_rubric_varies_by_topic ?? false,
     review_rubric_varies_by_role: values.review_rubric_varies_by_role ?? false,
     is_role_based: values.is_role_based ?? false,
-    set_allowed_number_of_reviews_per_reviewer: values.set_allowed_number_of_reviews_per_reviewer,
-    set_required_number_of_reviews_per_reviewer: values.set_required_number_of_reviews_per_reviewer,
+    // Unticked "Has max review limit" means no limit, which the backend stores as null
+    set_allowed_number_of_reviews_per_reviewer: values.has_max_review_limit
+      ? values.set_allowed_number_of_reviews_per_reviewer
+      : null,
+    set_required_number_of_reviews_per_reviewer: values.has_max_review_limit
+      ? values.set_required_number_of_reviews_per_reviewer
+      : null,
     is_review_anonymous: values.is_review_anonymous ?? false,
     is_review_done_by_teams: values.is_review_done_by_teams ?? false,
     allow_self_reviews: values.allow_self_reviews ?? false,

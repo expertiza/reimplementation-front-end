@@ -121,6 +121,10 @@ const GradeOutOfBoundsChecker: React.FC<{ assignmentId: string | null }> = ({ as
   );
 };
 
+// New assignments get a round 1 submission deadline this many days from now
+const DEFAULT_SUBMISSION_DEADLINE_DAYS = 14;
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
 const initialValues: IAssignmentFormValues = {
   name: "",
   directory_path: "",
@@ -173,8 +177,25 @@ const initialValues: IAssignmentFormValues = {
   // Rubrics
 };
 
+// When a max review limit is set, at least 1 review must be allowed (0 would block all reviews);
+// required reviews can be 0 but not more than the allowed number
 const validationSchema = Yup.object({
   name: Yup.string().required("Required"),
+  set_allowed_number_of_reviews_per_reviewer: Yup.number().when("has_max_review_limit", {
+    is: true,
+    then: (schema) => schema.required("Required").min(1, "Must be at least 1"),
+  }),
+  set_required_number_of_reviews_per_reviewer: Yup.number().when("has_max_review_limit", {
+    is: true,
+    then: (schema) =>
+      schema
+        .required("Required")
+        .min(0, "Cannot be negative")
+        .max(
+          Yup.ref("set_allowed_number_of_reviews_per_reviewer"),
+          "Cannot exceed allowed reviews"
+        ),
+  }),
 });
 
 const AssignmentEditor: React.FC<IEditor> = ({ mode }) => {
@@ -214,7 +235,11 @@ const AssignmentEditor: React.FC<IEditor> = ({ mode }) => {
   // for any field that is null/undefined in assignmentData, fall back to initialValues.
   const getInitialValues = (): IAssignmentFormValues => {
     if (mode !== "update" || !assignmentData) {
-      return initialValues;
+      // date_time[0] is the "Review 1: Submission" row on the Due dates tab
+      return {
+        ...initialValues,
+        date_time: { 0: new Date(Date.now() + DEFAULT_SUBMISSION_DEADLINE_DAYS * MS_PER_DAY) },
+      };
     }
 
     const merged: any = { ...assignmentData };
