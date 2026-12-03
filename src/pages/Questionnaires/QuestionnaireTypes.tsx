@@ -24,6 +24,7 @@ const QuestionnaireTypeTable: React.FC<QuestionnaireTypeTableProps> = ({ onClose
 
   const data: TableRow[] = useMemo(() => {
     if (questionnaireTypes?.data?.length) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       return questionnaireTypes.data.map((t: any) => ({
         type: t.name ?? t, // handle case where backend returns object or string
       }));

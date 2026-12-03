@@ -3,6 +3,7 @@ import { Button, Tooltip, OverlayTrigger } from "react-bootstrap";
 import { BsBarChartFill, BsListCheck } from "react-icons/bs";
 import { IoIosAddCircle } from "react-icons/io";
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type UnifiedRow = Record<string, any>;
 type Fn = (row: Row<UnifiedRow>) => void;
 
@@ -71,8 +72,7 @@ export const courseColumns = (
   handleViewReports: Fn,
   handleViewScores: Fn,
   handleViewSubmissions: Fn,
-  handleCopyAssignment: Fn,
-  handleExportAssignment: Fn
+  handleCopyAssignment: Fn
 ) => [
   columnHelper.accessor("name", {
     id: "name",

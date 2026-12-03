@@ -22,6 +22,7 @@ import AssignmentDelete from "../Assignments/AssignmentDelete";
 import { getInstructorDisplayName, mergeDataAndNamesAndInstructors } from "./CourseUtil";
 import { formatDate } from "../../utils/util";
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type UnifiedRow = Record<string, any>;
 
 // Bounds for the Name column; see the nameColumnWidth comment below.
@@ -116,10 +117,7 @@ const Courses = () => {
       setShowCopyConfirmation({ visible: true, data: row.original as ICourseResponse }),
     []
   );
-  const handleCreateAssignment = useCallback(
-    (_row: TRow<UnifiedRow>) => navigate(`/assignments/new`),
-    [navigate]
-  );
+  const handleCreateAssignment = useCallback(() => navigate(`/assignments/new`), [navigate]);
 
   // Assignment handlers (for standalone assignments)
   const handleEditAssignment = useCallback(
@@ -164,9 +162,6 @@ const Courses = () => {
     },
     [sendCopyRequest]
   );
-  const handleExportAssignment = useCallback((_row: TRow<UnifiedRow>) => {
-    /* not yet implemented */
-  }, []);
 
   const tableColumns = useMemo(
     () =>
@@ -184,8 +179,7 @@ const Courses = () => {
         handleViewReports,
         handleViewScores,
         handleViewSubmissions,
-        handleCopyAssignment,
-        handleExportAssignment
+        handleCopyAssignment
       ),
     [
       onEditHandle,
@@ -202,7 +196,6 @@ const Courses = () => {
       handleViewScores,
       handleViewSubmissions,
       handleCopyAssignment,
-      handleExportAssignment,
     ]
   );
 
@@ -224,6 +217,7 @@ const Courses = () => {
   const mergedTableData = useMemo(
     () =>
       mergeDataAndNamesAndInstructors(tableData, institutionData, instructorData).map(
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         (item: any) => ({
           ...item,
           created_at: formatDate(item.created_at),
@@ -275,6 +269,7 @@ const Courses = () => {
       ? mergedTableData
       : mergedTableData.filter((c: { instructor_id: number }) => c.instructor_id === auth.user.id);
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const courseRows = filtered.map((c: any) => ({
       ...c,
       rowType: "course" as const,
