@@ -194,13 +194,8 @@ export const downloadFile = async (
   }
 };
 
-/** Triggers a browser save of a file fetched through {@link downloadFile}. */
-export const saveFileToDisk = async (
-  participantId: number,
-  fileName: string,
-  folder = "/"
-): Promise<void> => {
-  const blob = await downloadFile(participantId, fileName, folder);
+/** Hands a downloaded file to the browser to save under `fileName`. */
+const saveBlobToDisk = (blob: Blob, fileName: string): void => {
   const objectUrl = window.URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = objectUrl;
@@ -209,6 +204,50 @@ export const saveFileToDisk = async (
   anchor.click();
   anchor.remove();
   window.URL.revokeObjectURL(objectUrl);
+};
+
+/** Triggers a browser save of a file fetched through {@link downloadFile}. */
+export const saveFileToDisk = async (
+  participantId: number,
+  fileName: string,
+  folder = "/"
+): Promise<void> => {
+  const blob = await downloadFile(participantId, fileName, folder);
+  saveBlobToDisk(blob, fileName);
+};
+
+/**
+ * GET /assignments/:assignmentId/student_review/:mappingId/download
+ *
+ * The reviewer's download of one of the reviewee team's files. Same parameters as
+ * {@link downloadFile}, but keyed by the review mapping instead of a participant id.
+ */
+export const downloadReviewFile = async (
+  assignmentId: number | string,
+  mappingId: number | string,
+  fileName: string,
+  folder = "/"
+): Promise<Blob> => {
+  try {
+    const response = await axiosClient.get(
+      `/assignments/${assignmentId}/student_review/${mappingId}/download`,
+      { params: { "current_folder[name]": folder, download: fileName }, responseType: "blob" }
+    );
+    return response.data;
+  } catch (error) {
+    throw toError(error);
+  }
+};
+
+/** Triggers a browser save of a file fetched through {@link downloadReviewFile}. */
+export const saveReviewFileToDisk = async (
+  assignmentId: number | string,
+  mappingId: number | string,
+  fileName: string,
+  folder = "/"
+): Promise<void> => {
+  const blob = await downloadReviewFile(assignmentId, mappingId, fileName, folder);
+  saveBlobToDisk(blob, fileName);
 };
 
 /**

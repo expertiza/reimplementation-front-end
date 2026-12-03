@@ -1,13 +1,21 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import ReviewSubmission from "../ReviewSubmission";
-import { listReviewFiles } from "../../Assignments/SubmittedContentUtil";
+import { listReviewFiles, saveReviewFileToDisk } from "../../Assignments/SubmittedContentUtil";
 
 vi.mock("../../Assignments/SubmittedContentUtil", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../Assignments/SubmittedContentUtil")>()),
   listReviewFiles: vi.fn(),
+  saveReviewFileToDisk: vi.fn(),
 }));
 
 const mockedList = listReviewFiles as unknown as ReturnType<typeof vi.fn>;
+const mockedSave = saveReviewFileToDisk as unknown as ReturnType<typeof vi.fn>;
+const reportListing = {
+  current_folder: "/",
+  hyperlinks: [],
+  files: [{ name: "report.pdf", size: 2048, type: "pdf", modified_at: "2026-12-01T10:00:00Z" }],
+  folders: [],
+};
 
 describe("ReviewSubmission", () => {
   beforeEach(() => {
@@ -29,6 +37,29 @@ describe("ReviewSubmission", () => {
     ).toHaveAttribute("href", "https://github.com/team/repo");
     expect(screen.getByText(/report\.pdf/)).toBeInTheDocument();
     expect(mockedList).toHaveBeenCalledWith("4", "12");
+  });
+
+  test("downloads a file from the team's top folder", async () => {
+    mockedList.mockResolvedValueOnce(reportListing);
+    mockedSave.mockResolvedValueOnce(undefined);
+
+    render(<ReviewSubmission assignmentId="4" mappingId="12" />);
+
+    fireEvent.click(await screen.findByTitle("Download report.pdf"));
+
+    expect(mockedSave).toHaveBeenCalledWith("4", "12", "report.pdf", "/");
+  });
+
+  test("shows a failed download without hiding the files", async () => {
+    mockedList.mockResolvedValueOnce(reportListing);
+    mockedSave.mockRejectedValueOnce(new Error("File 'report.pdf' does not exist."));
+
+    render(<ReviewSubmission assignmentId="4" mappingId="12" />);
+
+    fireEvent.click(await screen.findByTitle("Download report.pdf"));
+
+    expect(await screen.findByText("File 'report.pdf' does not exist.")).toBeInTheDocument();
+    expect(screen.getByText(/report\.pdf/, { selector: "td" })).toBeInTheDocument();
   });
 
   test("says no files and no hyperlinks were submitted when the team has nothing", async () => {
