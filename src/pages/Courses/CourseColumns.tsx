@@ -1,6 +1,13 @@
 import { createColumnHelper, Row } from "@tanstack/react-table";
 import { Button, Tooltip, OverlayTrigger } from "react-bootstrap";
-import { BsBarChartFill, BsListCheck, BsBoxArrowInDown, BsBoxArrowUp } from "react-icons/bs";
+import {
+  BsBarChartFill,
+  BsListCheck,
+  BsBoxArrowInDown,
+  BsBoxArrowUp,
+  BsPersonFillAdd,
+  BsPersonFillUp,
+} from "react-icons/bs";
 import { IoIosAddCircle } from "react-icons/io";
 
 type UnifiedRow = Record<string, any>;
@@ -202,7 +209,7 @@ export const courseColumns = (
                   className="p-0"
                   style={{ color: "#8b5e3c" }}
                 >
-                  <BsBoxArrowInDown size={20} />
+                  <BsPersonFillAdd size={20} />
                 </Button>
               </OverlayTrigger>
             )}
@@ -215,7 +222,7 @@ export const courseColumns = (
                   className="p-0"
                   style={{ color: "#8b5e3c" }}
                 >
-                  <BsBoxArrowUp size={20} />
+                  <BsPersonFillUp size={20} />
                 </Button>
               </OverlayTrigger>
             )}
