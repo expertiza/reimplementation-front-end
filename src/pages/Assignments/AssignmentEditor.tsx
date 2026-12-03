@@ -1,6 +1,6 @@
 import * as Yup from "yup";
 
-import { Button, Dropdown, Form as BsForm, Tab, Tabs } from "react-bootstrap";
+import { Button, Dropdown, Tab, Tabs } from "react-bootstrap";
 import { Form, Formik, FormikHelpers, useFormikContext } from "formik";
 import {
   IAssignmentFormValues,
@@ -184,8 +184,6 @@ const AssignmentEditor: React.FC<IEditor> = ({ mode }) => {
     sendRequest: sendCalibrationSubmissionsRequest,
   } = useAPI();
   const [courses, setCourses] = useState<any[]>([]);
-  // Create mode only: also enrol every participant of the selected course in the new assignment
-  const [importCourseParticipants, setImportCourseParticipants] = useState(false);
   const [calibrationSubmissions, setCalibrationSubmissions] = useState<any[]>([]);
 
   const { data: topicsResponse, error: topicsApiError, sendRequest: fetchTopics } = useAPI();
@@ -648,18 +646,7 @@ const AssignmentEditor: React.FC<IEditor> = ({ mode }) => {
       method = HttpMethod.PATCH;
     }
     submittedNameRef.current = values.name;
-    sendRequest({
-      url,
-      method,
-      data: values,
-      transformRequest: (v: IAssignmentFormValues) =>
-        mode === "create" && importCourseParticipants
-          ? JSON.stringify({
-              ...JSON.parse(transformAssignmentRequest(v)),
-              import_course_participants: true,
-            })
-          : transformAssignmentRequest(v),
-    });
+    sendRequest({ url, method, data: values, transformRequest: transformAssignmentRequest });
     submitProps.setSubmitting(false);
   };
 
@@ -687,18 +674,9 @@ const AssignmentEditor: React.FC<IEditor> = ({ mode }) => {
         </h1>
       )}
       {mode === "create" && (
-        <div className="d-flex align-items-center flex-wrap mb-4" style={{ columnGap: "24px" }}>
-          <h1 className="text-dark mb-0" style={{ fontSize: "2rem", fontWeight: "600" }}>
-            Creating Assignment
-          </h1>
-          <BsForm.Check
-            type="checkbox"
-            id="import-course-participants"
-            label="Import all participants of the selected course into this assignment"
-            checked={importCourseParticipants}
-            onChange={(e) => setImportCourseParticipants(e.target.checked)}
-          />
-        </div>
+        <h1 className="text-dark mb-4" style={{ fontSize: "2rem", fontWeight: "600" }}>
+          Creating Assignment
+        </h1>
       )}
       <Formik
         initialValues={formInitialValues}

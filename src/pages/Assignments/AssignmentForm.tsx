@@ -61,6 +61,8 @@ export interface AssignmentFormProps {
   initialValues: IAssignmentFormValues;
   courses: CourseOption[];
   questionnaires: QuestionnaireOption[];
+  /** Create mode: also enrol the selected course's participants in the new assignment */
+  importCourseParticipants?: boolean;
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -130,6 +132,7 @@ const AssignmentForm: React.FC<AssignmentFormProps> = ({
   initialValues,
   courses,
   questionnaires,
+  importCourseParticipants = false,
 }) => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -334,7 +337,13 @@ const AssignmentForm: React.FC<AssignmentFormProps> = ({
         url: "/assignments",
         method: HttpMethod.POST,
         data: values,
-        transformRequest: transformAssignmentRequest,
+        transformRequest: (v: IAssignmentFormValues) =>
+          importCourseParticipants
+            ? JSON.stringify({
+                ...JSON.parse(transformAssignmentRequest(v)),
+                import_course_participants: true,
+              })
+            : transformAssignmentRequest(v),
       });
       const newId = response?.data?.id;
       if (newId) setSavedId(newId);

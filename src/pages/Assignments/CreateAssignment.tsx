@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Col, Container, Row } from "react-bootstrap";
+import { Col, Container, Form, Row } from "react-bootstrap";
 import { useDispatch } from "react-redux";
 import { alertActions } from "store/slices/alertSlice";
 import useAPI from "hooks/useAPI";
@@ -57,6 +57,8 @@ const CreateAssignment: React.FC = () => {
   const dispatch = useDispatch();
   const [courses, setCourses] = useState<CourseOption[]>([]);
   const [questionnaires, setQuestionnaires] = useState<QuestionnaireOption[]>([]);
+  // Also enrol every participant of the selected course in the new assignment
+  const [importCourseParticipants, setImportCourseParticipants] = useState(false);
 
   const { data: coursesResp, error: coursesErr, sendRequest: fetchCourses } = useAPI();
   const {
@@ -101,10 +103,17 @@ const CreateAssignment: React.FC = () => {
     <main>
       <Container fluid className="px-md-4">
         <Row className="mt-md-3 mb-md-2">
-          <Col>
-            <h1 className="text-dark" style={{ fontSize: "2rem", fontWeight: 600 }}>
+          <Col className="d-flex align-items-center flex-wrap" style={{ columnGap: "24px" }}>
+            <h1 className="text-dark mb-0" style={{ fontSize: "2rem", fontWeight: 600 }}>
               Create Assignment
             </h1>
+            <Form.Check
+              type="checkbox"
+              id="import-course-participants"
+              label="Import all participants of the selected course"
+              checked={importCourseParticipants}
+              onChange={(e) => setImportCourseParticipants(e.target.checked)}
+            />
           </Col>
           <hr />
         </Row>
@@ -113,6 +122,7 @@ const CreateAssignment: React.FC = () => {
           initialValues={CREATE_INITIAL_VALUES}
           courses={courses}
           questionnaires={questionnaires}
+          importCourseParticipants={importCourseParticipants}
         />
       </Container>
     </main>
