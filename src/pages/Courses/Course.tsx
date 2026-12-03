@@ -169,13 +169,26 @@ const Courses = () => {
   const [transferCourse, setTransferCourse] = useState<{
     id: number;
     mode: "import" | "export";
+    kind: "Assignment" | "CourseParticipant";
   } | null>(null);
   const handleImportAssignments = useCallback(
-    (row: TRow<UnifiedRow>) => setTransferCourse({ id: row.original.id, mode: "import" }),
+    (row: TRow<UnifiedRow>) =>
+      setTransferCourse({ id: row.original.id, mode: "import", kind: "Assignment" }),
     []
   );
   const handleExportAssignments = useCallback(
-    (row: TRow<UnifiedRow>) => setTransferCourse({ id: row.original.id, mode: "export" }),
+    (row: TRow<UnifiedRow>) =>
+      setTransferCourse({ id: row.original.id, mode: "export", kind: "Assignment" }),
+    []
+  );
+  const handleImportParticipants = useCallback(
+    (row: TRow<UnifiedRow>) =>
+      setTransferCourse({ id: row.original.id, mode: "import", kind: "CourseParticipant" }),
+    []
+  );
+  const handleExportParticipants = useCallback(
+    (row: TRow<UnifiedRow>) =>
+      setTransferCourse({ id: row.original.id, mode: "export", kind: "CourseParticipant" }),
     []
   );
 
@@ -198,7 +211,9 @@ const Courses = () => {
         handleCopyAssignment,
         handleExportAssignment,
         handleImportAssignments,
-        handleExportAssignments
+        handleExportAssignments,
+        handleImportParticipants,
+        handleExportParticipants
       ),
     [
       onEditHandle,
@@ -218,6 +233,8 @@ const Courses = () => {
       handleExportAssignment,
       handleImportAssignments,
       handleExportAssignments,
+      handleImportParticipants,
+      handleExportParticipants,
     ]
   );
 
@@ -332,13 +349,13 @@ const Courses = () => {
             setTransferCourse(null);
             window.location.reload();
           }}
-          modelClass="Assignment"
+          modelClass={transferCourse?.kind ?? "Assignment"}
           extraParams={{ course_id: transferCourse?.id ?? "" }}
         />
         <ExportModal
           show={transferCourse?.mode === "export"}
           onHide={() => setTransferCourse(null)}
-          modelClass="Assignment"
+          modelClass={transferCourse?.kind ?? "Assignment"}
           extraParams={{ course_id: transferCourse?.id ?? "" }}
         />
 

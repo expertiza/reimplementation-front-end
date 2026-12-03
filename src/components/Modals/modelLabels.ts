@@ -9,6 +9,7 @@ const MODEL_LABELS: Record<string, string> = {
   Team: "teams",
   ProjectTopic: "topics",
   AssignmentParticipant: "participants for this assignment",
+  CourseParticipant: "participants for this course",
 };
 
 export const getModelLabel = (modelClass: string): string =>

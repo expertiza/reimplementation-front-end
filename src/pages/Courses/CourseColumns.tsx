@@ -1,6 +1,13 @@
 import { createColumnHelper, Row } from "@tanstack/react-table";
 import { Button, Tooltip, OverlayTrigger } from "react-bootstrap";
-import { BsBarChartFill, BsListCheck, BsBoxArrowInDown, BsBoxArrowUp } from "react-icons/bs";
+import {
+  BsBarChartFill,
+  BsListCheck,
+  BsBoxArrowInDown,
+  BsBoxArrowUp,
+  BsPersonFillAdd,
+  BsPersonFillUp,
+} from "react-icons/bs";
 import { IoIosAddCircle } from "react-icons/io";
 
 type UnifiedRow = Record<string, any>;
@@ -75,7 +82,9 @@ export const courseColumns = (
   handleExportAssignment: Fn,
   // Per-course CSV transfer of the course's assignments
   handleImportAssignments?: Fn,
-  handleExportAssignments?: Fn
+  handleExportAssignments?: Fn,
+  handleImportParticipants?: Fn,
+  handleExportParticipants?: Fn
 ) => [
   columnHelper.accessor("name", {
     id: "name",
@@ -188,6 +197,32 @@ export const courseColumns = (
                   style={{ color: "#8b5e3c" }}
                 >
                   <BsBoxArrowUp size={20} />
+                </Button>
+              </OverlayTrigger>
+            )}
+            {handleImportParticipants && (
+              <OverlayTrigger overlay={<Tooltip>Import participants into this course</Tooltip>}>
+                <Button
+                  variant="link"
+                  onClick={() => handleImportParticipants(row)}
+                  aria-label="Import participants"
+                  className="p-0"
+                  style={{ color: "#8b5e3c" }}
+                >
+                  <BsPersonFillAdd size={20} />
+                </Button>
+              </OverlayTrigger>
+            )}
+            {handleExportParticipants && (
+              <OverlayTrigger overlay={<Tooltip>Export this course's participants</Tooltip>}>
+                <Button
+                  variant="link"
+                  onClick={() => handleExportParticipants(row)}
+                  aria-label="Export participants"
+                  className="p-0"
+                  style={{ color: "#8b5e3c" }}
+                >
+                  <BsPersonFillUp size={20} />
                 </Button>
               </OverlayTrigger>
             )}
