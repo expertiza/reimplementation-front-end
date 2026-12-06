@@ -6,6 +6,7 @@ x-logging: &default-logging
 
 services:
   frontend:
+    profiles: ["prod"]
     build:
       context: .
       dockerfile: Dockerfile

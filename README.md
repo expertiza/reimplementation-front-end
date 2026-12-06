@@ -251,10 +251,17 @@ docker stop expertiza-frontend-local
 If port 8080 is already in use, publish another local port, such as `--publish 8081:80`, and open
 `http://localhost:8081` instead.
 
-You can also build and run the service defined in `docker-compose.yml`:
+The `frontend` service belongs to the `prod` profile and serves the optimized frontend through
+Nginx. Build and run it with:
 
 ```bash
-docker compose up --build
+docker compose --profile prod up --build frontend
+```
+
+Open `http://localhost:8080`. Stop the production service with:
+
+```bash
+docker compose --profile prod stop frontend
 ```
 
 ### Containerized development
@@ -295,8 +302,8 @@ CHOKIDAR_INTERVAL=1000 VITE_DEV_PORT=3001 \
 
 The browser-facing API URLs continue to use `http://localhost:3002`. Requests made through Vite's
 `/api` proxy are forwarded from the container to `http://host.docker.internal:3002`; the Compose
-configuration supplies the equivalent host mapping on Linux. Override the proxy destination when
-the backend is available at another address:
+configuration supplies the required host mapping. Override the proxy destination when the backend
+is available at another address:
 
 ```bash
 VITE_DEV_PROXY_TARGET=http://backend-host:3002 \
