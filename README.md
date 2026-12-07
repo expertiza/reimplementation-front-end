@@ -251,11 +251,66 @@ docker stop expertiza-frontend-local
 If port 8080 is already in use, publish another local port, such as `--publish 8081:80`, and open
 `http://localhost:8081` instead.
 
-You can also build and run the service defined in `docker-compose.yml`:
+The `frontend` service belongs to the `prod` profile and serves the optimized frontend through
+Nginx. Build and run it with:
 
 ```bash
-docker compose up --build
+docker compose --profile prod up --build frontend
 ```
+
+Open `http://localhost:8080`. Stop the production service with:
+
+```bash
+docker compose --profile prod stop frontend
+```
+
+### Containerized development
+
+The `frontend-dev` service runs the Vite development server in a Node.js container. The repository
+is mounted into the container, so React, TypeScript, and stylesheet changes are detected without
+rebuilding the image. Start only the development service with:
+
+```bash
+docker compose --profile dev up --build frontend-dev
+```
+
+Open `http://localhost:3000`. Stop only the development service with:
+
+```bash
+docker compose --profile dev stop frontend-dev
+```
+
+The development profile stores container-installed dependencies in the
+`frontend-node-modules` volume. When `package.json` or `package-lock.json` changes, refresh the image
+and its dependency volume without stopping the Nginx service:
+
+```bash
+docker compose --profile dev stop frontend-dev
+docker compose --profile dev build frontend-dev
+docker compose --profile dev run --rm frontend-dev npm ci
+docker compose --profile dev up frontend-dev
+```
+
+Docker file sharing does not always forward filesystem events reliably, so the development service
+enables polling at a 500 millisecond interval. Override the polling interval or published host port
+when needed:
+
+```bash
+CHOKIDAR_INTERVAL=1000 VITE_DEV_PORT=3001 \
+  docker compose --profile dev up --build frontend-dev
+```
+
+The browser-facing API URLs continue to use `http://localhost:3002`. Requests made through Vite's
+`/api` proxy are forwarded from the container to `http://host.docker.internal:3002`; the Compose
+configuration supplies the required host mapping. Override the proxy destination when the backend
+is available at another address:
+
+```bash
+VITE_DEV_PROXY_TARGET=http://backend-host:3002 \
+  docker compose --profile dev up --build frontend-dev
+```
+
+If a dependency remains stale, repeat the dependency-refresh commands above.
 
 ### Published container image
 
