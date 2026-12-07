@@ -468,7 +468,17 @@ docker run --detach --rm \
 
 For a production deployment, use the `prod` Compose profile and select an immutable version tag.
 The host only needs `docker-compose.yml` and permission to pull the image; it does not need Node.js
-or the frontend source code:
+or the frontend source code.
+
+When upgrading a host that used the former `frontend` Compose service, remove its legacy container
+once before starting `frontend-prod`. Both services publish port 8080, so leaving the former
+container running prevents the new production service from starting:
+
+```bash
+docker rm --force expertiza-frontend
+```
+
+Pull and start the selected production image:
 
 ```bash
 export EXPERTIZA_FRONTEND_IMAGE=ghcr.io/expertiza/reimplementation-front-end:v0.2.0
