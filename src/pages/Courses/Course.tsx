@@ -1,7 +1,6 @@
 import { Row as TRow } from "@tanstack/react-table";
 import ImportModal from "../../components/Modals/ImportModal";
 import ExportModal from "../../components/Modals/ExportModal";
-import ImportExportToolbar from "../../components/Modals/ImportExportToolbar";
 import Table from "components/Table/Table";
 import useAPI from "../../hooks/useAPI";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -166,29 +165,17 @@ const Courses = () => {
     /* not yet implemented */
   }, []);
 
+  // Course participants (the course roster) are imported and exported per course.
   const [transferCourse, setTransferCourse] = useState<{
     id: number;
     mode: "import" | "export";
-    kind: "Assignment" | "CourseParticipant";
   } | null>(null);
-  const handleImportAssignments = useCallback(
-    (row: TRow<UnifiedRow>) =>
-      setTransferCourse({ id: row.original.id, mode: "import", kind: "Assignment" }),
-    []
-  );
-  const handleExportAssignments = useCallback(
-    (row: TRow<UnifiedRow>) =>
-      setTransferCourse({ id: row.original.id, mode: "export", kind: "Assignment" }),
-    []
-  );
   const handleImportParticipants = useCallback(
-    (row: TRow<UnifiedRow>) =>
-      setTransferCourse({ id: row.original.id, mode: "import", kind: "CourseParticipant" }),
+    (row: TRow<UnifiedRow>) => setTransferCourse({ id: row.original.id, mode: "import" }),
     []
   );
   const handleExportParticipants = useCallback(
-    (row: TRow<UnifiedRow>) =>
-      setTransferCourse({ id: row.original.id, mode: "export", kind: "CourseParticipant" }),
+    (row: TRow<UnifiedRow>) => setTransferCourse({ id: row.original.id, mode: "export" }),
     []
   );
 
@@ -210,8 +197,6 @@ const Courses = () => {
         handleViewSubmissions,
         handleCopyAssignment,
         handleExportAssignment,
-        handleImportAssignments,
-        handleExportAssignments,
         handleImportParticipants,
         handleExportParticipants
       ),
@@ -231,8 +216,6 @@ const Courses = () => {
       handleViewSubmissions,
       handleCopyAssignment,
       handleExportAssignment,
-      handleImportAssignments,
-      handleExportAssignments,
       handleImportParticipants,
       handleExportParticipants,
     ]
@@ -333,29 +316,19 @@ const Courses = () => {
           )}
         </div>
 
-        {hasAllPrivilegesOf(auth.user?.role, ROLE.INSTRUCTOR) && (
-          <div className="mb-3 d-flex flex-wrap gap-4">
-            <ImportExportToolbar
-              label="courses"
-              modelClass="Course"
-              onImported={() => window.location.reload()}
-            />
-          </div>
-        )}
-
         <ImportModal
           show={transferCourse?.mode === "import"}
           onHide={() => {
             setTransferCourse(null);
             window.location.reload();
           }}
-          modelClass={transferCourse?.kind ?? "Assignment"}
+          modelClass="CourseParticipant"
           extraParams={{ course_id: transferCourse?.id ?? "" }}
         />
         <ExportModal
           show={transferCourse?.mode === "export"}
           onHide={() => setTransferCourse(null)}
-          modelClass={transferCourse?.kind ?? "Assignment"}
+          modelClass="CourseParticipant"
           extraParams={{ course_id: transferCourse?.id ?? "" }}
         />
 

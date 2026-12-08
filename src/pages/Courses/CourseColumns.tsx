@@ -3,7 +3,6 @@ import { Button, Tooltip, OverlayTrigger } from "react-bootstrap";
 import {
   BsBarChartFill,
   BsListCheck,
-  BsBoxArrowInDown,
   BsBoxArrowUp,
   BsPersonFillAdd,
   BsPersonFillUp,
@@ -80,9 +79,7 @@ export const courseColumns = (
   handleViewSubmissions: Fn,
   handleCopyAssignment: Fn,
   handleExportAssignment: Fn,
-  // Per-course CSV transfer of the course's assignments
-  handleImportAssignments?: Fn,
-  handleExportAssignments?: Fn,
+  // Per-course CSV transfer of the course roster
   handleImportParticipants?: Fn,
   handleExportParticipants?: Fn
 ) => [
@@ -174,32 +171,6 @@ export const courseColumns = (
                 <IoIosAddCircle size={26} color="#6abf69" />
               </Button>
             </OverlayTrigger>
-            {handleImportAssignments && (
-              <OverlayTrigger overlay={<Tooltip>Import assignments into this course</Tooltip>}>
-                <Button
-                  variant="link"
-                  onClick={() => handleImportAssignments(row)}
-                  aria-label="Import assignments"
-                  className="p-0"
-                  style={{ color: "#8b5e3c" }}
-                >
-                  <BsBoxArrowInDown size={20} />
-                </Button>
-              </OverlayTrigger>
-            )}
-            {handleExportAssignments && (
-              <OverlayTrigger overlay={<Tooltip>Export this course's assignments</Tooltip>}>
-                <Button
-                  variant="link"
-                  onClick={() => handleExportAssignments(row)}
-                  aria-label="Export assignments"
-                  className="p-0"
-                  style={{ color: "#8b5e3c" }}
-                >
-                  <BsBoxArrowUp size={20} />
-                </Button>
-              </OverlayTrigger>
-            )}
             {handleImportParticipants && (
               <OverlayTrigger overlay={<Tooltip>Import participants into this course</Tooltip>}>
                 <Button
