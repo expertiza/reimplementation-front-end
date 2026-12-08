@@ -66,7 +66,7 @@ describe("ImportModal", () => {
     // Section labels
     await screen.findByText(/Mandatory fields/i);
     await screen.findByText(/Optional fields/i);
-    await screen.findByText(/External fields/i);
+    await screen.findByText(/Reference fields/i);
 
     // Duplicate handling radios
     expect(screen.getByText("Skip importing if the record exists")).toBeInTheDocument();

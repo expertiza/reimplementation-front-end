@@ -269,7 +269,10 @@ const ExportModal: React.FC<ExportModal> = ({ show, onHide, modelClass, extraPar
                   {[
                     { title: "Mandatory fields", fields: mandatoryFields },
                     { title: "Optional fields", fields: optionalFields },
-                    { title: "External fields", fields: externalFields },
+                    {
+                      title: "Reference fields (from related records, not required)",
+                      fields: externalFields,
+                    },
                   ].map(({ title, fields }) => (
                     <div key={title}>
                       <strong>{title}</strong>
