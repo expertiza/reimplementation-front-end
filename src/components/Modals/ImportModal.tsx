@@ -477,11 +477,7 @@ const ImportModal: React.FC<ImportModalProps> = ({ show, onHide, modelClass, ext
                   <div style={TABLE_TEXT}>
                     {[
                       { title: "Mandatory fields", fields: mandatoryFields },
-                      { title: "Optional fields", fields: optionalFields },
-                      {
-                        title: "Reference fields (from related records, not required)",
-                        fields: externalFields,
-                      },
+                      { title: "Optional fields", fields: [...optionalFields, ...externalFields] },
                     ].map(({ title, fields }) => (
                       <div key={title}>
                         <strong>{title}</strong>
