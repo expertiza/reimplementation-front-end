@@ -4,17 +4,20 @@ x-logging: &default-logging
     max-size: "10m"
     max-file: "3"
 
+x-frontend-runtime: &frontend-runtime
+  ports:
+    - "8080:80"
+  restart: unless-stopped
+  logging: *default-logging
+
 services:
-  frontend:
-    profiles: ["prod"]
+  frontend-local:
+    <<: *frontend-runtime
+    profiles: ["local"]
     build:
       context: .
       dockerfile: Dockerfile
     container_name: expertiza-frontend
-    ports:
-      - "8080:80"
-    restart: unless-stopped
-    logging: *default-logging
 
   frontend-dev:
     profiles: ["dev"]
@@ -37,6 +40,12 @@ services:
       - frontend-node-modules:/app/node_modules
     restart: unless-stopped
     logging: *default-logging
+
+  frontend-prod:
+    <<: *frontend-runtime
+    profiles: ["prod"]
+    image: ${EXPERTIZA_FRONTEND_IMAGE:-ghcr.io/expertiza/reimplementation-front-end:latest}
+    container_name: expertiza-frontend-prod
 
 volumes:
   frontend-node-modules:
