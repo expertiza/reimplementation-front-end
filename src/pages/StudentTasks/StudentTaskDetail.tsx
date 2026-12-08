@@ -121,7 +121,11 @@ const StudentTaskDetail: React.FC = () => {
   // Router state has camelCase summary fields; API has snake_case + due_dates
   const assignment = apiData?.assignment || stateData?.task?.assignment || "Unknown Assignment";
   const current_stage = apiData?.current_stage || stateData?.task?.currentStage || "Not Started";
-  // participant.parent_id on the backend
+  // The assignment this participant belongs to, used to build the "Others' work" link.
+  // An AssignmentParticipant's parent_id is its assignment's id. The API response is
+  // preferred; the id passed in router state (from the student task list) is only a
+  // fallback, since router state is lost on refresh or when the page is opened directly.
+  // Undefined until one of them is available, so the link stays hidden until then.
   const assignmentId = apiData?.participant?.parent_id ?? stateData?.assignmentId;
 
   // Parse timeline entries from the dedicated timeline API response.

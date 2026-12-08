@@ -39,6 +39,9 @@ describe("SubmittedContentUtil", () => {
     expect(result).toEqual({ files: [], folders: [], hyperlinks: [] });
   });
 
+  // The reviewer's download calls the student_review download URL for the mapping (no
+  // participant id), sends the folder and file name the backend expects, asks for the
+  // response as a blob (raw file bytes), and returns that blob unchanged.
   test("downloadReviewFile is keyed by the review mapping and fetches a blob", async () => {
     const blob = new Blob(["work"]);
     mockedClient.get.mockResolvedValueOnce({ data: blob });
@@ -52,6 +55,8 @@ describe("SubmittedContentUtil", () => {
     expect(result).toBe(blob);
   });
 
+  // The reviewer's listing calls the student_review list_files URL for the mapping and
+  // passes the folder as a flat folder[name] param, the same way listFiles does.
   test("listReviewFiles is keyed by the review mapping, not a participant id", async () => {
     mockedClient.get.mockResolvedValueOnce({ data: { files: [], folders: [], hyperlinks: [] } });
 

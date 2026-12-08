@@ -22,6 +22,9 @@ describe("ReviewSubmission", () => {
     vi.clearAllMocks();
   });
 
+  // Happy path: the listing from the reviewer's list_files endpoint is rendered, with the
+  // hyperlink as a real link (correct href) and the file name in the Files table. Also checks
+  // the component asks for the right review mapping (assignment 4, mapping 12).
   test("shows the reviewee team's files and hyperlinks", async () => {
     mockedList.mockResolvedValueOnce({
       current_folder: "/",
@@ -39,6 +42,8 @@ describe("ReviewSubmission", () => {
     expect(mockedList).toHaveBeenCalledWith("4", "12");
   });
 
+  // Clicking a file's download icon saves it through the reviewer's download endpoint,
+  // keyed by the review mapping, from the top folder ("/") like the Your work page does.
   test("downloads a file from the team's top folder", async () => {
     mockedList.mockResolvedValueOnce(reportListing);
     mockedSave.mockResolvedValueOnce(undefined);
@@ -50,6 +55,8 @@ describe("ReviewSubmission", () => {
     expect(mockedSave).toHaveBeenCalledWith("4", "12", "report.pdf", "/");
   });
 
+  // If a download fails, the error message is shown and the file list stays on screen,
+  // so the reviewer can still see the submission and try again.
   test("shows a failed download without hiding the files", async () => {
     mockedList.mockResolvedValueOnce(reportListing);
     mockedSave.mockRejectedValueOnce(new Error("File 'report.pdf' does not exist."));
@@ -62,6 +69,8 @@ describe("ReviewSubmission", () => {
     expect(screen.getByText(/report\.pdf/, { selector: "td" })).toBeInTheDocument();
   });
 
+  // A team that has submitted nothing shows the same empty-state messages as the Your work
+  // page for both sections, instead of empty tables.
   test("says no files and no hyperlinks were submitted when the team has nothing", async () => {
     mockedList.mockResolvedValueOnce({ hyperlinks: [], files: [], folders: [] });
 
@@ -71,6 +80,8 @@ describe("ReviewSubmission", () => {
     expect(screen.getByText("No hyperlinks submitted yet.")).toBeInTheDocument();
   });
 
+  // If the submission can't be loaded (e.g. the user isn't the reviewer, 403), the section
+  // shows the error message instead of crashing, so the rest of the review page still works.
   test("shows the error without breaking the page", async () => {
     mockedList.mockRejectedValueOnce(new Error("You are not the author of this review."));
 
