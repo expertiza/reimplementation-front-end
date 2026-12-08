@@ -12,7 +12,7 @@ import {
   deleteFiles,
   formatFileSize,
   getFileIcon,
-  listFiles,
+  listSubmittedArtifacts,
   removeHyperlink,
   saveFileToDisk,
   submitFile,
@@ -27,7 +27,7 @@ import styles from "./SubmittedContent.module.css";
  * current folder, and `extract_entry` flattens archives via `File.basename` --
  * so the only source of subfolders would be `faction[create]`. That stays out
  * of the UI while rename/move/delete are unavailable (they need server-absolute
- * paths that `list_files` does not return), since a folder created by mistake
+ * paths that `list_submitted_artifacts` does not return), since a folder created by mistake
  * could never be removed.
  */
 const SUBMISSION_ROOT = "/";
@@ -134,7 +134,7 @@ const SubmittedContent: React.FC<ISubmittedContentProps> = ({
     };
   }, [assignmentName, participantId]);
 
-  /** GET /submitted_content/list_files for the team's submission directory. */
+  /** GET /submitted_content/list_submitted_artifacts for the team's submission directory. */
   const loadSubmissions = useCallback(async () => {
     if (participantId == null) {
       setError("No participant was named for this page. Open it from your task list.");
@@ -143,7 +143,7 @@ const SubmittedContent: React.FC<ISubmittedContentProps> = ({
     setLoading(true);
     setError(null);
     try {
-      const data = await listFiles(participantId, SUBMISSION_ROOT);
+      const data = await listSubmittedArtifacts(participantId, SUBMISSION_ROOT);
       setFiles(data.files ?? []);
       setHyperlinks(data.hyperlinks ?? []);
     } catch (err) {
@@ -302,13 +302,15 @@ const SubmittedContent: React.FC<ISubmittedContentProps> = ({
               {files.length === 0 ? (
                 <p className="text-muted">No files submitted yet.</p>
               ) : (
+                // Full width like the Hyperlinks table below; the other columns take a share of the
+                // width so Name (the remaining ~40%) does not fill most of the page.
                 <Table striped bordered hover responsive size="sm">
                   <thead>
                     <tr>
                       <th>Name</th>
-                      <th style={{ width: "90px" }}>Size</th>
-                      <th style={{ width: "180px" }}>Last modified</th>
-                      <th className="text-end" style={{ width: "80px" }}>
+                      <th style={{ width: "15%" }}>Size</th>
+                      <th style={{ width: "30%" }}>Last modified</th>
+                      <th className="text-end" style={{ width: "15%" }}>
                         Actions
                       </th>
                     </tr>
@@ -316,7 +318,7 @@ const SubmittedContent: React.FC<ISubmittedContentProps> = ({
                   <tbody>
                     {files.map((file) => (
                       <tr key={file.name}>
-                        <td>
+                        <td className="text-break">
                           {getFileIcon(file.name)} {file.name}
                         </td>
                         <td>{formatFileSize(file.size)}</td>
