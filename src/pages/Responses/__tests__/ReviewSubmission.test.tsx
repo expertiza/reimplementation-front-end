@@ -1,14 +1,17 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import ReviewSubmission from "../ReviewSubmission";
-import { listReviewFiles, saveReviewFileToDisk } from "../../Assignments/SubmittedContentUtil";
+import {
+  listReviewSubmittedArtifacts,
+  saveReviewFileToDisk,
+} from "../../Assignments/SubmittedContentUtil";
 
 vi.mock("../../Assignments/SubmittedContentUtil", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../Assignments/SubmittedContentUtil")>()),
-  listReviewFiles: vi.fn(),
+  listReviewSubmittedArtifacts: vi.fn(),
   saveReviewFileToDisk: vi.fn(),
 }));
 
-const mockedList = listReviewFiles as unknown as ReturnType<typeof vi.fn>;
+const mockedList = listReviewSubmittedArtifacts as unknown as ReturnType<typeof vi.fn>;
 const mockedSave = saveReviewFileToDisk as unknown as ReturnType<typeof vi.fn>;
 const reportListing = {
   current_folder: "/",
@@ -22,9 +25,9 @@ describe("ReviewSubmission", () => {
     vi.clearAllMocks();
   });
 
-  // Happy path: the listing from the reviewer's list_files endpoint is rendered, with the
-  // hyperlink as a real link (correct href) and the file name in the Files table. Also checks
-  // the component asks for the right review mapping (assignment 4, mapping 12).
+  // Happy path: the listing from the reviewer's list_submitted_artifacts endpoint is rendered,
+  // with the hyperlink as a real link (correct href) and the file name in the Files table. Also
+  // checks the component asks for the right review mapping (assignment 4, mapping 12).
   test("shows the reviewee team's files and hyperlinks", async () => {
     mockedList.mockResolvedValueOnce({
       current_folder: "/",

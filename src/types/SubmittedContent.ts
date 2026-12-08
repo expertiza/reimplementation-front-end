@@ -18,7 +18,7 @@ export interface ISubmissionRecord {
   updated_at?: string;
 }
 
-/** A file entry inside `files` of the list_files response. */
+/** A file entry inside `files` of the list_submitted_artifacts response. */
 export interface ISubmittedFile {
   name: string;
   size: number;
@@ -27,14 +27,14 @@ export interface ISubmittedFile {
   modified_at: string;
 }
 
-/** A directory entry inside `folders` of the list_files response. */
+/** A directory entry inside `folders` of the list_submitted_artifacts response. */
 export interface ISubmittedFolder {
   name: string;
   modified_at: string;
 }
 
-/** GET /submitted_content/list_files */
-export interface IListFilesResponse {
+/** GET /submitted_content/list_submitted_artifacts */
+export interface ISubmittedArtifactsResponse {
   /** Echoed back by the server; absent when the folder had to be created. */
   current_folder?: string;
   files: ISubmittedFile[];

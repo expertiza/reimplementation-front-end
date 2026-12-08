@@ -4,10 +4,10 @@ import { FaDownload } from "react-icons/fa";
 import {
   formatFileSize,
   getFileIcon,
-  listReviewFiles,
+  listReviewSubmittedArtifacts,
   saveReviewFileToDisk,
 } from "../Assignments/SubmittedContentUtil";
-import { IListFilesResponse, ISubmittedFile } from "../../types/SubmittedContent";
+import { ISubmittedArtifactsResponse, ISubmittedFile } from "../../types/SubmittedContent";
 import styles from "./ResponsePage.module.css";
 import workStyles from "../Assignments/SubmittedContent.module.css";
 
@@ -21,13 +21,13 @@ interface ReviewSubmissionProps {
  * rubric like the review page in the old Expertiza.
  */
 const ReviewSubmission: React.FC<ReviewSubmissionProps> = ({ assignmentId, mappingId }) => {
-  const [listing, setListing] = useState<IListFilesResponse | null>(null);
+  const [listing, setListing] = useState<ISubmittedArtifactsResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [downloadError, setDownloadError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    listReviewFiles(assignmentId, mappingId)
+    listReviewSubmittedArtifacts(assignmentId, mappingId)
       .then((data) => {
         if (!cancelled) setListing(data);
       })

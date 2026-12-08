@@ -12,7 +12,7 @@ import {
   deleteFiles,
   formatFileSize,
   getFileIcon,
-  listFiles,
+  listSubmittedArtifacts,
   removeHyperlink,
   saveFileToDisk,
   submitFile,
@@ -27,7 +27,7 @@ import styles from "./SubmittedContent.module.css";
  * current folder, and `extract_entry` flattens archives via `File.basename` --
  * so the only source of subfolders would be `faction[create]`. That stays out
  * of the UI while rename/move/delete are unavailable (they need server-absolute
- * paths that `list_files` does not return), since a folder created by mistake
+ * paths that `list_submitted_artifacts` does not return), since a folder created by mistake
  * could never be removed.
  */
 const SUBMISSION_ROOT = "/";
@@ -134,7 +134,7 @@ const SubmittedContent: React.FC<ISubmittedContentProps> = ({
     };
   }, [assignmentName, participantId]);
 
-  /** GET /submitted_content/list_files for the team's submission directory. */
+  /** GET /submitted_content/list_submitted_artifacts for the team's submission directory. */
   const loadSubmissions = useCallback(async () => {
     if (participantId == null) {
       setError("No participant was named for this page. Open it from your task list.");
@@ -143,7 +143,7 @@ const SubmittedContent: React.FC<ISubmittedContentProps> = ({
     setLoading(true);
     setError(null);
     try {
-      const data = await listFiles(participantId, SUBMISSION_ROOT);
+      const data = await listSubmittedArtifacts(participantId, SUBMISSION_ROOT);
       setFiles(data.files ?? []);
       setHyperlinks(data.hyperlinks ?? []);
     } catch (err) {

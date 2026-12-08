@@ -1,7 +1,7 @@
 import axiosClient from "../../utils/axios_client";
 import {
   IFolderAction,
-  IListFilesResponse,
+  ISubmittedArtifactsResponse,
   IMessageResponse,
   ISubmissionRecord,
   IValidationResult,
@@ -11,13 +11,13 @@ import {
  * Helpers for the backend `SubmittedContentController`. Each request function
  * mirrors a route declared in reimplementation-back-end config/routes.rb:
  *
- *   GET    /submitted_content                  index
- *   GET    /submitted_content/list_files       list_files
- *   GET    /submitted_content/download         download
- *   POST   /submitted_content/submit_file      submit_file
- *   POST   /submitted_content/submit_hyperlink submit_hyperlink
- *   POST   /submitted_content/folder_action    folder_action
- *   DELETE /submitted_content/remove_hyperlink remove_hyperlink
+ *   GET    /submitted_content                          index
+ *   GET    /submitted_content/list_submitted_artifacts list_submitted_artifacts
+ *   GET    /submitted_content/download                 download
+ *   POST   /submitted_content/submit_file              submit_file
+ *   POST   /submitted_content/submit_hyperlink         submit_hyperlink
+ *   POST   /submitted_content/folder_action            folder_action
+ *   DELETE /submitted_content/remove_hyperlink         remove_hyperlink
  *
  * The `id` these actions take is an AssignmentParticipant id — `set_participant`
  * does `AssignmentParticipant.find(params[:id])` — not an assignment id.
@@ -71,20 +71,23 @@ const toError = (error: unknown): Error => {
 };
 
 /**
- * GET /submitted_content/list_files
+ * GET /submitted_content/list_submitted_artifacts
  *
  * The folder goes over as a flat `folder[name]` param: axios JSON-stringifies
  * nested objects, which would make the controller's `params.dig(:folder, :name)`
  * fail on a String.
  */
-export const listFiles = async (
+export const listSubmittedArtifacts = async (
   participantId: number,
   folder = "/"
-): Promise<IListFilesResponse> => {
+): Promise<ISubmittedArtifactsResponse> => {
   try {
-    const response = await axiosClient.get<IListFilesResponse>("/submitted_content/list_files", {
-      params: { id: participantId, "folder[name]": folder },
-    });
+    const response = await axiosClient.get<ISubmittedArtifactsResponse>(
+      "/submitted_content/list_submitted_artifacts",
+      {
+        params: { id: participantId, "folder[name]": folder },
+      }
+    );
     return response.data;
   } catch (error) {
     throw toError(error);
@@ -92,20 +95,20 @@ export const listFiles = async (
 };
 
 /**
- * GET /assignments/:assignmentId/student_review/:mappingId/list_files
+ * GET /assignments/:assignmentId/student_review/:mappingId/list_submitted_artifacts
  *
  * The reviewer's view of the reviewee team's submission. Same response shape as
- * {@link listFiles}, but keyed by the review mapping so the reviewer never needs
+ * {@link listSubmittedArtifacts}, but keyed by the review mapping so the reviewer never needs
  * a participant id from the other team.
  */
-export const listReviewFiles = async (
+export const listReviewSubmittedArtifacts = async (
   assignmentId: number | string,
   mappingId: number | string,
   folder = "/"
-): Promise<IListFilesResponse> => {
+): Promise<ISubmittedArtifactsResponse> => {
   try {
-    const response = await axiosClient.get<IListFilesResponse>(
-      `/assignments/${assignmentId}/student_review/${mappingId}/list_files`,
+    const response = await axiosClient.get<ISubmittedArtifactsResponse>(
+      `/assignments/${assignmentId}/student_review/${mappingId}/list_submitted_artifacts`,
       { params: { "folder[name]": folder } }
     );
     return response.data;
@@ -255,7 +258,7 @@ export const saveReviewFileToDisk = async (
  *
  * `faction` selects the operation. `delete` resolves paths server-side; the
  * rename/copy/move branches still expect `directories[i]` to hold the file's
- * absolute path on the server, which `list_files` never returns, so they stay
+ * absolute path on the server, which `list_submitted_artifacts` never returns, so they stay
  * out of the UI.
  */
 export const folderAction = async (
