@@ -302,13 +302,15 @@ const SubmittedContent: React.FC<ISubmittedContentProps> = ({
               {files.length === 0 ? (
                 <p className="text-muted">No files submitted yet.</p>
               ) : (
+                // Full width like the Hyperlinks table below; the other columns take a share of the
+                // width so Name (the remaining ~40%) does not fill most of the page.
                 <Table striped bordered hover responsive size="sm">
                   <thead>
                     <tr>
                       <th>Name</th>
-                      <th style={{ width: "90px" }}>Size</th>
-                      <th style={{ width: "180px" }}>Last modified</th>
-                      <th className="text-end" style={{ width: "80px" }}>
+                      <th style={{ width: "15%" }}>Size</th>
+                      <th style={{ width: "30%" }}>Last modified</th>
+                      <th className="text-end" style={{ width: "15%" }}>
                         Actions
                       </th>
                     </tr>
@@ -316,7 +318,7 @@ const SubmittedContent: React.FC<ISubmittedContentProps> = ({
                   <tbody>
                     {files.map((file) => (
                       <tr key={file.name}>
-                        <td>
+                        <td className="text-break">
                           {getFileIcon(file.name)} {file.name}
                         </td>
                         <td>{formatFileSize(file.size)}</td>
