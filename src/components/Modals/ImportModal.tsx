@@ -183,6 +183,8 @@ const ImportModal: React.FC<ImportModalProps> = ({ show, onHide, modelClass, ext
   const [file, setFile] = useState<File | null>(null);
   const [useHeader, setUseHeader] = useState<boolean>(true);
   const [status, setStatus] = useState<string>("");
+  // Set when the backend cannot describe/accept this kind of import (e.g. unsupported class)
+  const [configError, setConfigError] = useState<string>("");
   const [showConfirmation, setShowConfirmation] = useState<boolean>(false); // Show confirmation modal
 
   /* API hooks */
@@ -194,10 +196,19 @@ const ImportModal: React.FC<ImportModalProps> = ({ show, onHide, modelClass, ext
    * --------------------------------------------------------- */
 
   const fetchConfig = useCallback(async () => {
+    setConfigError("");
     try {
       await fetchImports({ url: `/import/${modelClass}` });
-    } catch (err) {
+    } catch (err: any) {
       console.error("Error fetching import config:", err);
+      const data = err?.response?.data;
+      setConfigError(
+        data?.message ??
+          data?.error ??
+          `Importing ${getModelLabel(modelClass)} is not available: ${
+            err?.message ?? "could not reach the server"
+          }`
+      );
     }
   }, [fetchImports, modelClass]);
 
@@ -374,7 +385,7 @@ const ImportModal: React.FC<ImportModalProps> = ({ show, onHide, modelClass, ext
       setStatus(response?.data?.message ?? "Import complete.");
       setTimeout(forceClose, 1500);
     } catch (err: any) {
-      const message = err.response?.data?.message ?? null;
+      const message = err.response?.data?.message ?? err.response?.data?.error ?? null;
       setStatus(message || err.message || "Unexpected error.");
     }
   };
@@ -523,6 +534,12 @@ const ImportModal: React.FC<ImportModalProps> = ({ show, onHide, modelClass, ext
                 </Col>
               </Row>
 
+              {configError && (
+                <Alert variant="danger" className="py-2" role="alert">
+                  {configError}
+                </Alert>
+              )}
+
               {csvError && (
                 <Alert variant="danger" className="py-2" role="alert">
                   {csvError}
@@ -617,7 +634,11 @@ const ImportModal: React.FC<ImportModalProps> = ({ show, onHide, modelClass, ext
           <Button variant="outline-secondary" onClick={forceClose}>
             Cancel
           </Button>
-          <Button variant="primary" onClick={on_import} disabled={isLoading || Boolean(csvError)}>
+          <Button
+            variant="primary"
+            onClick={on_import}
+            disabled={isLoading || Boolean(csvError) || Boolean(configError)}
+          >
             Import
           </Button>
         </Modal.Footer>
