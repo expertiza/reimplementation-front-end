@@ -69,8 +69,8 @@ const QuestionnaireEditor: React.FC<IEditor> = ({ mode }) => {
   );
 
   const onSubmit = async (values: QuestionnaireFormValues) => {
-    // Only assign ownership on create; editing must not reassign the instructor.
-    if (mode === "create" || values.instructor_id == null) {
+    // The instructor is carried through Formik because the editor has no ownership field.
+    if (mode === "create") {
       values.instructor_id = auth.user.id;
     }
     console.log("Submit:", values);
@@ -125,6 +125,7 @@ const QuestionnaireEditor: React.FC<IEditor> = ({ mode }) => {
 
   const initialValues: QuestionnaireFormValues = {
     id: questionnaire?.id ?? undefined,
+    instructor_id: questionnaire?.instructor_id,
     name: questionnaire?.name ?? "",
     questionnaire_type: questionnaire?.questionnaire_type ?? type ?? "",
     private: questionnaire?.private ?? false,

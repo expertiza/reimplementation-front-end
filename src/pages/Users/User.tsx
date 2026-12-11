@@ -97,10 +97,6 @@ const Users = () => {
     [userResponse?.data, isLoading]
   );
 
-  const handleHideImportModal = () => {
-    fetchUsers({ url: `/users/${auth.user.id}/managed` });
-    setShowImportUserModal(false);
-  };
 
   return (
     <>
@@ -142,7 +138,8 @@ const Users = () => {
       {/* Import / Export modals (from separate files) */}
       <ImportModal
         show={showImportUserModal}
-        onHide={() => handleHideImportModal()}
+        onHide={() => setShowImportUserModal(false)}
+        onImported={() => fetchUsers({ url: `/users/${auth.user.id}/managed` })}
         modelClass="User"
       />
       <ExportModal

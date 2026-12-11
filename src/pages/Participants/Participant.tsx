@@ -178,10 +178,8 @@ const Participants: React.FC<IModel> = ({ type, id }) => {
         <>
           <ImportModal
             show={showImportModal}
-            onHide={() => {
-              setShowImportModal(false);
-              setRefreshKey((k) => k + 1);
-            }}
+            onHide={() => setShowImportModal(false)}
+            onImported={() => setRefreshKey((k) => k + 1)}
             modelClass="AssignmentParticipant"
             extraParams={{ assignment_id: assignmentId }}
           />

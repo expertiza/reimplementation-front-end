@@ -1,6 +1,6 @@
 // src/components/ImportModal.tsx
 
-import React, { useEffect, useState, memo, useCallback, ChangeEvent, useMemo } from "react";
+import React, { useEffect, useRef, useState, memo, useCallback, ChangeEvent, useMemo } from "react";
 import {
   Modal,
   Alert,
@@ -145,6 +145,7 @@ const DUPLICATE_ACTION_LABELS: Record<string, string> = {
 type ImportModalProps = {
   show: boolean; // Parent-controlled visible flag
   onHide: () => void; // Callback to parent when modal should close
+  onImported?: () => void;
   modelClass: string; // "User", "Team", "AssignmentParticipant", etc.
   /** Extra form fields sent with the import, e.g. { assignment_id: 3 } to scope a roster. */
   extraParams?: Record<string, string | number>;
@@ -153,14 +154,20 @@ type ImportModalProps = {
 /* ============================================================================
  *  ImportModal Component
  * ============================================================================ */
-const ImportModal: React.FC<ImportModalProps> = ({ show, onHide, modelClass, extraParams }) => {
-  /**
-   * Force-close handler — ALWAYS closes modal instantly.
-   * Then notifies parent so it can update state if needed.
-   */
-  const forceClose = () => {
-    setTimeout(onHide, 10); // Notify parent AFTER close
-  };
+// Mount a fresh session on each open so late metadata responses belong to the closed dialog.
+const ImportModal: React.FC<ImportModalProps> = (props) =>
+  props.show ? <ImportSession key={props.modelClass} {...props} /> : null;
+
+const ImportSession: React.FC<ImportModalProps> = ({ show, onHide, onImported, modelClass, extraParams }) => {
+  const latestRead = useRef(0);
+  const [readingFile, setReadingFile] = useState(false);
+  const [completed, setCompleted] = useState(false);
+
+  useEffect(() => {
+    if (!completed) return;
+    const timer = setTimeout(onHide, 1500);
+    return () => clearTimeout(timer);
+  }, [completed, onHide]);
 
   /* ---------------------------------------------------------
    * API metadata state
@@ -213,14 +220,8 @@ const ImportModal: React.FC<ImportModalProps> = ({ show, onHide, modelClass, ext
   }, [fetchImports, modelClass]);
 
   useEffect(() => {
-    if (show) {
-      setStatus("");
-      setCreateMissingUsers(false);
-      setFile(null);
-      setUseHeader(true);
-      fetchConfig();
-    }
-  }, [show, fetchConfig]);
+    fetchConfig();
+  }, [fetchConfig]);
 
   /* ---------------------------------------------------------
    * Transform "column_name" → "Column name"
@@ -257,14 +258,14 @@ const ImportModal: React.FC<ImportModalProps> = ({ show, onHide, modelClass, ext
    * CSV upload handler — extract headers + all content rows
    * --------------------------------------------------------- */
   const on_file_changed = async (incomingFile: File | null) => {
+    // File reads can finish out of order when a user replaces the selection.
+    const read = ++latestRead.current;
     setFile(incomingFile);
     setStatus("");
-
-    if (!incomingFile) {
-      setCsvRows([]);
-      setSelectedFields([]);
-      return;
-    }
+    setCsvRows([]);
+    setSelectedFields([]);
+    setReadingFile(Boolean(incomingFile));
+    if (!incomingFile) return;
 
     let rows: string[][] = [];
     try {
@@ -272,6 +273,8 @@ const ImportModal: React.FC<ImportModalProps> = ({ show, onHide, modelClass, ext
     } catch {
       rows = [];
     }
+    if (read !== latestRead.current) return;
+    setReadingFile(false);
     setCsvRows(rows);
     setSelectedFields(new Array(rows[0]?.length ?? 0).fill(""));
   };
@@ -282,7 +285,7 @@ const ImportModal: React.FC<ImportModalProps> = ({ show, onHide, modelClass, ext
 
   /** Why the chosen file cannot be imported, or null when it looks fine. */
   const csvError = useMemo<string | null>(() => {
-    if (!file) return null;
+    if (!file || readingFile) return null;
     if (csvRows.length === 0) return "The CSV file is empty or could not be read.";
 
     const width = csvRows[0].length;
@@ -316,7 +319,7 @@ const ImportModal: React.FC<ImportModalProps> = ({ show, onHide, modelClass, ext
     }
     if (csvData.length === 0) return "The CSV file has a header row but no data rows.";
     return null;
-  }, [file, csvRows, csvHeaders, csvData, useHeader, mandatoryFields, availableFields]);
+  }, [file, readingFile, csvRows, csvHeaders, csvData, useHeader, mandatoryFields, availableFields]);
 
   /* Update field selection for each dropdown */
   const handleSelectField = (event: ChangeEvent, colIndex: number) => {
@@ -350,11 +353,12 @@ const ImportModal: React.FC<ImportModalProps> = ({ show, onHide, modelClass, ext
   /* Confirm and send import to backend */
   const confirmImport = async () => {
     setShowConfirmation(false);
+    if (!file || readingFile || csvError || configError || isLoading) return;
     setStatus("Importing…");
 
     try {
       const formData = new FormData();
-      formData.append("csv_file", file!);
+      formData.append("csv_file", file);
       formData.append("use_headers", String(useHeader));
       Object.entries(extraParams ?? {}).forEach(([key, value]) =>
         formData.append(key, String(value))
@@ -383,7 +387,8 @@ const ImportModal: React.FC<ImportModalProps> = ({ show, onHide, modelClass, ext
         headers: { "Content-Type": "multipart/form-data" },
       });
       setStatus(response?.data?.message ?? "Import complete.");
-      setTimeout(forceClose, 1500);
+      setCompleted(true);
+      onImported?.();
     } catch (err: any) {
       const message = err.response?.data?.message ?? err.response?.data?.error ?? null;
       setStatus(message || err.message || "Unexpected error.");
@@ -417,7 +422,7 @@ const ImportModal: React.FC<ImportModalProps> = ({ show, onHide, modelClass, ext
   const previewColumns = useMemo<ColumnDef<any, any>[]>(() => {
     return previewHeaders.map((header, idx) => ({
       id: `col_${idx}`,
-      header: !useHeader ? (
+      header: !useHeader ? () => (
         <Form.Select
           aria-label="Select Column Header"
           value={selectedFields[idx] || ""}
@@ -503,7 +508,7 @@ const ImportModal: React.FC<ImportModalProps> = ({ show, onHide, modelClass, ext
                     <Form.Control
                       type="file"
                       accept=".csv,text/csv"
-                      onChange={(e) => on_file_changed(e.target.files?.[0] ?? null)}
+                      onChange={(e: ChangeEvent<HTMLInputElement>) => on_file_changed(e.target.files?.[0] ?? null)}
                     />
                   </Form.Group>
                 </Col>
@@ -630,13 +635,13 @@ const ImportModal: React.FC<ImportModalProps> = ({ show, onHide, modelClass, ext
 
         {/* FOOTER */}
         <Modal.Footer style={{ ...STANDARD_TEXT }}>
-          <Button variant="outline-secondary" onClick={forceClose}>
+          <Button variant="outline-secondary" onClick={onHide}>
             Cancel
           </Button>
           <Button
             variant="primary"
             onClick={on_import}
-            disabled={isLoading || Boolean(csvError) || Boolean(configError)}
+            disabled={readingFile || completed || isLoading || Boolean(csvError) || Boolean(configError)}
           >
             Import
           </Button>

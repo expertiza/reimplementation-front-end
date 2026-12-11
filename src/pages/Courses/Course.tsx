@@ -345,10 +345,8 @@ const Courses = () => {
 
         <ImportModal
           show={transferCourse?.mode === "import"}
-          onHide={() => {
-            setTransferCourse(null);
-            window.location.reload();
-          }}
+          onHide={() => setTransferCourse(null)}
+          onImported={() => window.location.reload()}
           modelClass={transferCourse?.kind ?? "Assignment"}
           extraParams={{ course_id: transferCourse?.id ?? "" }}
         />

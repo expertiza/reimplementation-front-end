@@ -38,10 +38,12 @@ const IMPORT_METADATA = {
 
 describe("ImportModal", () => {
   const onHide = vi.fn();
+  const onImported = vi.fn();
 
   beforeEach(() => {
     mockUseAPI.mockReset();
     onHide.mockReset();
+    onImported.mockReset();
   });
 
   it("shows loading state when isLoading is true", async () => {
@@ -53,6 +55,21 @@ describe("ImportModal", () => {
     });
 
     expect(screen.getByText(/Loading…/i)).toBeInTheDocument();
+  });
+
+  it("ignores a metadata failure from a previously closed dialog", async () => {
+    let rejectFirst!: (error: Error) => void;
+    const sendRequest = vi.fn()
+      .mockImplementationOnce(() => new Promise((_, reject) => { rejectFirst = reject; }))
+      .mockResolvedValue({ data: IMPORT_METADATA });
+    mockUseAPI.mockReturnValue(makeUseAPIResult({ sendRequest, data: { data: IMPORT_METADATA } }));
+    const modal = (show: boolean) => <ImportModal show={show} onHide={onHide} modelClass="Item" />;
+    const { rerender } = render(modal(true));
+    rerender(modal(false));
+    rerender(modal(true));
+    await act(async () => rejectFirst(new Error("Earlier session failed")));
+    expect(screen.queryByText(/Earlier session failed/)).toBeNull();
+    expect(screen.getByRole("button", { name: /^import$/i })).toBeEnabled();
   });
 
   it("renders field summary and duplicate options from metadata", async () => {
@@ -210,6 +227,7 @@ describe("ImportModal", () => {
           show={true}
           onHide={onHide}
           modelClass="AssignmentParticipant"
+          onImported={onImported}
           extraParams={{ assignment_id: 7 }}
         />
       );
@@ -235,6 +253,7 @@ describe("ImportModal", () => {
     const postCall = sendImportSpy.mock.calls.find(
       ([cfg]) => cfg?.method && cfg?.data instanceof FormData
     );
+    expect(onImported).toHaveBeenCalledTimes(1);
     expect(postCall).toBeDefined();
     const form: FormData = postCall![0].data;
     expect(form.get("assignment_id")).toBe("7");
@@ -289,7 +308,7 @@ describe("ImportModal", () => {
     mockUseAPI.mockReturnValue(makeUseAPIResult({ data: { data: IMPORT_METADATA } }));
 
     await act(async () => {
-      render(<ImportModal show={true} onHide={onHide} modelClass="Team" />);
+      render(<ImportModal show={true} onHide={onHide} onImported={onImported} modelClass="Team" />);
     });
 
     await screen.findByText(/Mandatory fields/i);
@@ -303,6 +322,7 @@ describe("ImportModal", () => {
     await waitFor(() => {
       expect(onHide).toHaveBeenCalled();
     });
+    expect(onImported).not.toHaveBeenCalled();
   });
 
   describe("CSV validation", () => {
@@ -319,6 +339,23 @@ describe("ImportModal", () => {
         });
       });
     };
+
+    it("validates only the latest file when reads finish out of order", async () => {
+      await loadCsv("email\nfirst@example.com");
+      const input = screen.getByLabelText(/CSV file/i);
+      const button = screen.getByRole("button", { name: /^import$/i });
+      let finishRead!: (csv: string) => void;
+      const slowFile = { text: () => new Promise<string>((resolve) => { finishRead = resolve; }) };
+      fireEvent.change(input, { target: { files: [slowFile] } });
+      expect(button).toBeDisabled();
+
+      const invalidFile = { text: async () => "name\nAda" };
+      fireEvent.change(input, { target: { files: [invalidFile] } });
+      expect(await screen.findByRole("alert")).toHaveTextContent(/Missing required column/i);
+      await act(async () => finishRead("email\nlate@example.com"));
+      expect(button).toBeDisabled();
+      expect(screen.getByRole("alert")).toHaveTextContent(/Missing required column/i);
+    });
 
     it("shows an error when a required column is missing", async () => {
       await loadCsv("name\nTest User");

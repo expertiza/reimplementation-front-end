@@ -74,14 +74,7 @@ Icon.displayName = "Icon";
    Types
 ============================================================================= */
 
-// type ExportConfig = {
-//   class_name: string;
-//   mandatory_fields: string[];
-//   optional_fields: string[];
-//   default_ordered_fields: string[];
-// };
-
-type ExportModal = {
+type ExportModalProps = {
   show: boolean;
   onHide: () => void;
   modelClass: string;
@@ -90,28 +83,30 @@ type ExportModal = {
 };
 
 /* =============================================================================
-   Component (dummy mode – no backend)
+   Component
 ============================================================================= */
 
-const ExportModal: React.FC<ExportModal> = ({ show, onHide, modelClass, extraParams }) => {
+const ExportModal: React.FC<ExportModalProps> = (props) =>
+  props.show ? <ExportSession key={props.modelClass} {...props} /> : null;
+
+const ExportSession: React.FC<ExportModalProps> = ({ show, onHide, modelClass, extraParams }) => {
   const [mandatoryFields, setMandatoryFields] = useState<string[]>([]);
   const [optionalFields, setOptionalFields] = useState<string[]>([]);
   const [externalFields, setExternalFields] = useState<string[]>([]);
   const [allFields, setAllFields] = useState<string[]>([]);
   const [selectedFields, setSelectedFields] = useState<string[]>([]);
   const [status, setStatus] = useState<string>("");
-  const { error, isLoading, data: exportResponse, sendRequest: fetchExports } = useAPI();
-  const { data: sendExportResponse, error: exportError, sendRequest: sendExport } = useAPI();
+  const { isLoading, data: exportResponse, sendRequest: fetchExports } = useAPI();
+  const { sendRequest: sendExport } = useAPI();
 
   const fetchConfig = useCallback(async () => {
     try {
-      fetchExports({ url: `/export/${modelClass}` });
-      // Handle the responses as needed
+      await fetchExports({ url: `/export/${modelClass}` });
     } catch (err) {
       // Handle any errors that occur during the fetch
       console.error("Error fetching data:", err);
     }
-  }, [fetchExports]);
+  }, [fetchExports, modelClass]);
 
   const transformField = (field: string) => {
     let f = field.replace(/_/g, " ");
@@ -122,7 +117,7 @@ const ExportModal: React.FC<ExportModal> = ({ show, onHide, modelClass, extraPar
     if (!show) return;
 
     fetchConfig();
-  }, [show]);
+  }, [show, fetchConfig]);
 
   useEffect(() => {
     if (exportResponse) {
@@ -184,12 +179,10 @@ const ExportModal: React.FC<ExportModal> = ({ show, onHide, modelClass, extraPar
     return `${year}${month}${day}_${hours}${minutes}${seconds}`;
   }
 
-  const downloadFile = (file) => {
+  const downloadFile = (file: BlobPart) => {
     const url = window.URL.createObjectURL(new Blob([file]));
     const link = document.createElement("a");
     link.href = url;
-
-    const timestamp = Date.now().toLocaleString();
 
     link.setAttribute("download", `${modelClass}_export_${getFormattedDateTimeForFilename()}.csv`);
     document.body.appendChild(link);
@@ -216,31 +209,28 @@ const ExportModal: React.FC<ExportModal> = ({ show, onHide, modelClass, extraPar
 
       let url = `/export/${modelClass}`;
 
-      await sendExport({
+      const response = await sendExport({
         url,
         method: HttpMethod.POST,
         data: formData,
         headers: { "Content-Type": "multipart/form-data" },
       });
 
-      console.log(sendExportResponse);
+      // Only this request’s response contains the CSV for the current selection.
+      downloadFile(response.data.file);
+      setStatus(response.data.message);
+      setCompleted(true);
     } catch (err: any) {
-      setStatus(err.message || "Unexpected error.");
+      setStatus(err.response?.data?.message || err.response?.data?.error || err.message || "Unexpected error.");
     }
   };
 
+  const [completed, setCompleted] = useState(false);
   useEffect(() => {
-    if (sendExportResponse) {
-      setStatus(sendExportResponse.data.message);
-      downloadFile(sendExportResponse.data.file);
-
-      if (!exportError) {
-        setTimeout(onHide, 1500);
-      }
-    } else if (exportError) {
-      setStatus(exportError);
-    }
-  }, [sendExportResponse, exportError]);
+    if (!completed) return;
+    const timer = setTimeout(onHide, 1500);
+    return () => clearTimeout(timer);
+  }, [completed, onHide]);
 
   return (
     <Modal

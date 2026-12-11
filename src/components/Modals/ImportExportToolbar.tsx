@@ -9,7 +9,7 @@ interface ImportExportToolbarProps {
   modelClass: string;
   /** Extra form fields that scope the import/export, e.g. { assignment_id: 3 }. */
   extraParams?: Record<string, string | number>;
-  /** Called after the import dialog closes so the page can refetch its data. */
+  /** Called after the import succeeds so the page can refetch its data. */
   onImported?: () => void;
 }
 
@@ -46,10 +46,8 @@ const ImportExportToolbar: React.FC<ImportExportToolbarProps> = ({
       </span>
       <ImportModal
         show={showImport}
-        onHide={() => {
-          setShowImport(false);
-          onImported?.();
-        }}
+        onHide={() => setShowImport(false)}
+        onImported={onImported}
         modelClass={modelClass}
         extraParams={extraParams}
       />

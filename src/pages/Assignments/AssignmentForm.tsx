@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import * as Yup from "yup";
 import { Form, Formik, FormikHelpers, useFormikContext } from "formik";
-import { Button, Col, Container, Row, Tab, Tabs } from "react-bootstrap";
+import { Button, Col, Container, FormCheck, Row, Tab, Tabs } from "react-bootstrap";
 import { useDispatch } from "react-redux";
 import { useNavigate, useLocation } from "react-router-dom";
 import { alertActions } from "store/slices/alertSlice";
@@ -61,8 +61,6 @@ export interface AssignmentFormProps {
   initialValues: IAssignmentFormValues;
   courses: CourseOption[];
   questionnaires: QuestionnaireOption[];
-  /** Create mode: also enrol the selected course's participants in the new assignment */
-  importCourseParticipants?: boolean;
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -132,7 +130,6 @@ const AssignmentForm: React.FC<AssignmentFormProps> = ({
   initialValues,
   courses,
   questionnaires,
-  importCourseParticipants = false,
 }) => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -141,6 +138,10 @@ const AssignmentForm: React.FC<AssignmentFormProps> = ({
   const [savedId, setSavedId] = useState<number | null>(
     mode === "edit" && assignmentId ? Number(assignmentId) : null
   );
+  const [importCourseParticipants, setImportCourseParticipants] = useState(false);
+  const [creating, setCreating] = useState(false);
+  // Tab changes can issue the first POST. Its course and roster choice apply together.
+  const courseLocked = mode === "create" && (creating || savedId !== null);
   const formikRef = useRef<any>(null);
 
   // ── Topics state (used in edit mode; available in create after first save) ─
@@ -333,20 +334,25 @@ const AssignmentForm: React.FC<AssignmentFormProps> = ({
         transformRequest: transformAssignmentRequest,
       });
     } else {
-      const response = await createReq({
-        url: "/assignments",
-        method: HttpMethod.POST,
-        data: values,
-        transformRequest: (v: IAssignmentFormValues) =>
-          importCourseParticipants
-            ? JSON.stringify({
-                ...JSON.parse(transformAssignmentRequest(v)),
-                import_course_participants: true,
-              })
-            : transformAssignmentRequest(v),
-      });
-      const newId = response?.data?.id;
-      if (newId) setSavedId(newId);
+      setCreating(true);
+      try {
+        const response = await createReq({
+          url: "/assignments",
+          method: HttpMethod.POST,
+          data: values,
+          transformRequest: (v: IAssignmentFormValues) =>
+            importCourseParticipants && Number(v.course_id) > 0
+              ? JSON.stringify({
+                  ...JSON.parse(transformAssignmentRequest(v)),
+                  import_course_participants: true,
+                })
+              : transformAssignmentRequest(v),
+        });
+        const newId = response?.data?.id;
+        if (newId) setSavedId(newId);
+      } finally {
+        setCreating(false);
+      }
     }
   };
 
@@ -355,7 +361,13 @@ const AssignmentForm: React.FC<AssignmentFormProps> = ({
     const vals = formikRef.current?.values;
     if ((key === "topics" && !vals?.has_topics) || (key === "calibration" && !vals?.is_calibrated))
       return;
-    if (formikRef.current) await doSave(formikRef.current.values);
+    if (creating) return;
+    try {
+      if (formikRef.current) await doSave(formikRef.current.values);
+    } catch {
+      // The request hook reports the save error. Keep the current tab available for retry.
+      return;
+    }
     setActiveTab(key);
   };
 
@@ -495,9 +507,23 @@ const AssignmentForm: React.FC<AssignmentFormProps> = ({
                       <label className="form-label pt-2">Course</label>
                       <FormSelect
                         controlId="assignment-course_id"
+                        disabled={courseLocked}
                         name="course_id"
                         options={[{ label: "-- None --", value: 0 }, ...courses]}
                       />
+
+                      {mode === "create" && (
+                        <div style={{ gridColumn: "2" }}>
+                          <FormCheck
+                            id="import-course-participants"
+                            label="Import all participants of the selected course"
+                            checked={Number(formik.values.course_id) > 0 && importCourseParticipants}
+                            disabled={courseLocked || !(Number(formik.values.course_id) > 0)}
+                            onChange={(event) => setImportCourseParticipants(event.target.checked)}
+                          />
+                          <small>The first save locks the course and import choice. Switching tabs saves a named assignment.</small>
+                        </div>
+                      )}
 
                       <div className="d-flex align-items-center gap-1 pt-2">
                         <label className="form-label mb-0">Submission Directory</label>
@@ -1060,7 +1086,7 @@ const AssignmentForm: React.FC<AssignmentFormProps> = ({
                     Cancel
                   </Button>
                 )}
-                <Button variant="primary" type="submit" disabled={formik.isSubmitting}>
+                <Button variant="primary" type="submit" disabled={creating || formik.isSubmitting}>
                   {formik.isSubmitting
                     ? "Saving..."
                     : mode === "create"
