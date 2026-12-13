@@ -44,7 +44,7 @@ services:
   frontend-prod:
     <<: *frontend-runtime
     profiles: ["prod"]
-    image: ${EXPERTIZA_FRONTEND_IMAGE:-ghcr.io/expertiza/reimplementation-front-end:latest}
+    image: "${EXPERTIZA_FRONTEND_IMAGE:?Set EXPERTIZA_FRONTEND_IMAGE to a versioned GHCR image}"
     container_name: expertiza-frontend-prod
 
 volumes:

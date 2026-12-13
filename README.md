@@ -486,9 +486,10 @@ docker compose --profile prod pull
 docker compose --profile prod up --detach
 ```
 
-If `EXPERTIZA_FRONTEND_IMAGE` is omitted, the profile uses `latest`. An explicit `v<version>` tag is
-recommended for production so the deployed image does not change unexpectedly. Stop the production
-service with `docker compose --profile prod down`.
+`EXPERTIZA_FRONTEND_IMAGE` is required for the `prod` profile. Use an immutable `v<version>` tag so
+the deployed image cannot change unexpectedly; Compose reports an error instead of falling back to
+`latest` when the variable is missing. Stop the production service with
+`docker compose --profile prod down`.
 
 Package visibility is managed in the GitHub Container Registry settings. Authentication with an
 account that can read the package is required when the image is private.
