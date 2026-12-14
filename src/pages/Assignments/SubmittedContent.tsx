@@ -293,7 +293,7 @@ const SubmittedContent: React.FC<ISubmittedContentProps> = ({
           </Col>
         </Row>
       ) : (
-        <>
+        <div className={styles.tables}>
           <Row className="mb-4">
             <Col>
               <h5>
@@ -302,15 +302,14 @@ const SubmittedContent: React.FC<ISubmittedContentProps> = ({
               {files.length === 0 ? (
                 <p className="text-muted">No files submitted yet.</p>
               ) : (
-                // Full width like the Hyperlinks table below; the other columns take a share of the
-                // width so Name (the remaining ~40%) does not fill most of the page.
+                // Columns take a share of the (capped) width; Name gets the remaining ~50%.
                 <Table striped bordered hover responsive size="sm">
                   <thead>
                     <tr>
                       <th>Name</th>
                       <th style={{ width: "15%" }}>Size</th>
-                      <th style={{ width: "30%" }}>Last modified</th>
-                      <th className="text-end" style={{ width: "15%" }}>
+                      <th style={{ width: "25%" }}>Last modified</th>
+                      <th className="text-end" style={{ width: "10%" }}>
                         Actions
                       </th>
                     </tr>
@@ -383,7 +382,7 @@ const SubmittedContent: React.FC<ISubmittedContentProps> = ({
               )}
             </Col>
           </Row>
-        </>
+        </div>
       )}
 
       <ConfirmDeleteModal

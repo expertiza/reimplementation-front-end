@@ -74,70 +74,71 @@ const ReviewSubmission: React.FC<ReviewSubmissionProps> = ({ assignmentId, mappi
     <div className={styles.submission}>
       <h2 className={styles.submissionTitle}>Submission</h2>
 
-      <h5>
-        Files&nbsp;<span className={workStyles.count}>{files.length}</span>
-      </h5>
-      {downloadError && <p className={styles.errorMsg}>{downloadError}</p>}
-      {files.length === 0 ? (
-        <p className="text-muted">No files submitted yet.</p>
-      ) : (
-        // Full width like the Hyperlinks table below; the other columns take a share of the
-        // width so Name (the remaining ~40%) does not fill most of the page.
-        <Table striped bordered hover responsive size="sm">
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th style={{ width: "15%" }}>Size</th>
-              <th style={{ width: "30%" }}>Last modified</th>
-              <th className="text-end" style={{ width: "15%" }}>
-                Actions
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {files.map((file) => (
-              <tr key={file.name}>
-                <td className="text-break">
-                  {getFileIcon(file.name)} {file.name}
-                </td>
-                <td>{formatFileSize(file.size)}</td>
-                <td>{new Date(file.modified_at).toLocaleString()}</td>
-                <td className="text-end">
-                  <Button
-                    variant="link"
-                    className="p-0"
-                    title={`Download ${file.name}`}
-                    onClick={() => handleDownload(file)}
-                  >
-                    <FaDownload />
-                  </Button>
-                </td>
+      <div className={workStyles.tables}>
+        <h5>
+          Files&nbsp;<span className={workStyles.count}>{files.length}</span>
+        </h5>
+        {downloadError && <p className={styles.errorMsg}>{downloadError}</p>}
+        {files.length === 0 ? (
+          <p className="text-muted">No files submitted yet.</p>
+        ) : (
+          // Columns take a share of the (capped) width; Name gets the remaining ~50%.
+          <Table striped bordered hover responsive size="sm">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th style={{ width: "15%" }}>Size</th>
+                <th style={{ width: "25%" }}>Last modified</th>
+                <th className="text-end" style={{ width: "10%" }}>
+                  Actions
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </Table>
-      )}
+            </thead>
+            <tbody>
+              {files.map((file) => (
+                <tr key={file.name}>
+                  <td className="text-break">
+                    {getFileIcon(file.name)} {file.name}
+                  </td>
+                  <td>{formatFileSize(file.size)}</td>
+                  <td>{new Date(file.modified_at).toLocaleString()}</td>
+                  <td className="text-end">
+                    <Button
+                      variant="link"
+                      className="p-0"
+                      title={`Download ${file.name}`}
+                      onClick={() => handleDownload(file)}
+                    >
+                      <FaDownload />
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        )}
 
-      <h5>
-        Hyperlinks&nbsp;<span className={workStyles.count}>{hyperlinks.length}</span>
-      </h5>
-      {hyperlinks.length === 0 ? (
-        <p className="text-muted">No hyperlinks submitted yet.</p>
-      ) : (
-        <Table striped bordered hover responsive size="sm">
-          <tbody>
-            {hyperlinks.map((url) => (
-              <tr key={url}>
-                <td>
-                  <a href={url} target="_blank" rel="noopener noreferrer">
-                    {url}
-                  </a>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </Table>
-      )}
+        <h5>
+          Hyperlinks&nbsp;<span className={workStyles.count}>{hyperlinks.length}</span>
+        </h5>
+        {hyperlinks.length === 0 ? (
+          <p className="text-muted">No hyperlinks submitted yet.</p>
+        ) : (
+          <Table striped bordered hover responsive size="sm">
+            <tbody>
+              {hyperlinks.map((url) => (
+                <tr key={url}>
+                  <td>
+                    <a href={url} target="_blank" rel="noopener noreferrer">
+                      {url}
+                    </a>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        )}
+      </div>
     </div>
   );
 };
