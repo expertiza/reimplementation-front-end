@@ -1032,7 +1032,10 @@ const AssignmentEditor: React.FC<IEditor> = ({ mode }) => {
                             className="ms-4 mt-1"
                             style={{ display: "flex", alignItems: "center", gap: 8 }}
                           >
-                            <label className="form-label mb-0">
+                            <label
+                              className="form-label mb-0"
+                              htmlFor="assignment-max_outstanding_reviews"
+                            >
                               Max number of outstanding reviews:
                             </label>
                             <div style={{ width: 80 }}>

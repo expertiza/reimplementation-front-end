@@ -497,7 +497,7 @@ function buildColumns(
             <br />
             <small>{STATUS_LABELS[r.teamReviewedStatus]}</small>
             {/* shortcut: one request per row; add file names to the report if it gets slow */}
-            <ReviewFiles mapId={r.id} label="Review files" readOnly />
+            <ReviewFiles key={r.id} mapId={r.id} label="Review files" readOnly />
           </span>
         );
       },

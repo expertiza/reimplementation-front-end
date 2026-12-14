@@ -76,10 +76,12 @@ const isSingleLine = (qt: string): boolean => norm(qt) === "textfield";
 
 const isHeader = (qt: string): boolean => norm(qt) === "sectionheader";
 
+// Also matches legacy Expertiza's "UploadFile".
+const isUpload = (qt: string): boolean => norm(qt) === "uploadfile";
+
 const isDropdown = (qt: string): boolean => norm(qt) === "dropdown";
 
-const isMulti = (qt: string): boolean =>
-  ["checkbox", "multiplechoicecheckbox"].includes(norm(qt));
+const isMulti = (qt: string): boolean => ["checkbox", "multiplechoicecheckbox"].includes(norm(qt));
 
 // Choice items store the picked text in `comments`; multi-select joins with "|".
 const CHOICE_SEPARATOR = "|";
@@ -87,7 +89,10 @@ const isChoiceType = (qt: string): boolean =>
   isDropdown(qt) || isMulti(qt) || ["multiplechoice", "multiplechoiceradio"].includes(norm(qt));
 
 const parseChoices = (alternatives: string | null): string[] =>
-  (alternatives ?? "").split(CHOICE_SEPARATOR).map((c) => c.trim()).filter(Boolean);
+  (alternatives ?? "")
+    .split(CHOICE_SEPARATOR)
+    .map((c) => c.trim())
+    .filter(Boolean);
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
@@ -107,6 +112,7 @@ const ResponsePage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [filesBusy, setFilesBusy] = useState(false);
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
   const [saveMsg, setSaveMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -135,50 +141,53 @@ const ResponsePage: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [assignmentId, mappingId, version]);
 
-  const initLocalState = useCallback(async (data: FormData) => {
-    let resp = data.response;
+  const initLocalState = useCallback(
+    async (data: FormData) => {
+      let resp = data.response;
 
-    // If no response exists yet, create one
-    if (!resp) {
-      try {
-        const created = await axiosClient.post("/responses", { response_map_id: data.map_id });
-        resp = {
-          id: created.data.response.id,
-          is_submitted: false,
-          additional_comment: null,
-          updated_at: created.data.response.updated_at,
-          answers: [],
-        };
-      } catch {
-        setError("Could not start review. Please try again.");
-        return;
-      }
-    }
-
-    setResponseId(resp.id);
-    setIsSubmitted(Boolean(version) || resp.is_submitted);
-    setLastSavedAt(resp.updated_at ?? null);
-    setAdditional(resp.additional_comment || "");
-
-    // Build answers map: item_id → LocalAnswer
-    const map = new Map<number, LocalAnswer>();
-    for (const ans of resp.answers) {
-      map.set(ans.item_id, {
-        existingId: ans.id,
-        answer: ans.answer,
-        comments: ans.comments || "",
-      });
-    }
-    // Pre-populate entries for items without saved answers
-    if (data.questionnaire) {
-      for (const item of data.questionnaire.items) {
-        if (!isHeader(item.item_type) && !map.has(item.id)) {
-          map.set(item.id, { answer: null, comments: "" });
+      // If no response exists yet, create one
+      if (!resp) {
+        try {
+          const created = await axiosClient.post("/responses", { response_map_id: data.map_id });
+          resp = {
+            id: created.data.response.id,
+            is_submitted: false,
+            additional_comment: null,
+            updated_at: created.data.response.updated_at,
+            answers: [],
+          };
+        } catch {
+          setError("Could not start review. Please try again.");
+          return;
         }
       }
-    }
-    setAnswers(map);
-  }, [version]);
+
+      setResponseId(resp.id);
+      setIsSubmitted(Boolean(version) || resp.is_submitted);
+      setLastSavedAt(resp.updated_at ?? null);
+      setAdditional(resp.additional_comment || "");
+
+      // Build answers map: item_id → LocalAnswer
+      const map = new Map<number, LocalAnswer>();
+      for (const ans of resp.answers) {
+        map.set(ans.item_id, {
+          existingId: ans.id,
+          answer: ans.answer,
+          comments: ans.comments || "",
+        });
+      }
+      // Pre-populate entries for items without saved answers
+      if (data.questionnaire) {
+        for (const item of data.questionnaire.items) {
+          if (!isHeader(item.item_type) && !map.has(item.id)) {
+            map.set(item.id, { answer: null, comments: "" });
+          }
+        }
+      }
+      setAnswers(map);
+    },
+    [version]
+  );
 
   // ─── Save draft ───────────────────────────────────────────────────────────
 
@@ -259,7 +268,10 @@ const ResponsePage: React.FC = () => {
       const storedAt: string | undefined = stored.data.response?.updated_at;
       const seconds = (time: string): number => Math.floor(Date.parse(time) / 1000);
       if (storedAt && lastSavedAt && seconds(storedAt) !== seconds(lastSavedAt)) {
-        setSaveMsg({ type: "err", text: "Your review is out of date. Please refresh and try again." });
+        setSaveMsg({
+          type: "err",
+          text: "Your review is out of date. Please refresh and try again.",
+        });
         return;
       }
 
@@ -334,15 +346,37 @@ const ResponsePage: React.FC = () => {
     const picked = local.comments.split(CHOICE_SEPARATOR).filter(Boolean);
     const locked = isSubmitted || saving || submitting;
 
+    // The files sit where the rubric asks for them; several upload questions share one box.
+    if (isUpload(item.item_type)) {
+      const isFirst = q.items.find((i) => isUpload(i.item_type))?.id === item.id;
+      return isFirst && formData?.accepts_files ? (
+        <ReviewFiles
+          key={item.id}
+          title={`${displayNum}. ${item.txt}`}
+          mapId={formData.map_id}
+          readOnly={isSubmitted}
+          disabled={saving || submitting}
+          onBusyChange={setFilesBusy}
+        />
+      ) : null;
+    }
+
     if (isHeader(item.item_type)) {
-      return <h3 key={item.id} className={styles.rubricName}>{item.txt}</h3>;
+      return (
+        <h3 key={item.id} className={styles.rubricName}>
+          {item.txt}
+        </h3>
+      );
     }
 
     const toggleChoice = (choice: string) =>
       setComments(
         item.id,
         multi
-          ? (picked.includes(choice) ? picked.filter((c) => c !== choice) : [...picked, choice]).join(CHOICE_SEPARATOR)
+          ? (picked.includes(choice)
+              ? picked.filter((c) => c !== choice)
+              : [...picked, choice]
+            ).join(CHOICE_SEPARATOR)
           : choice
       );
 
@@ -385,7 +419,11 @@ const ResponsePage: React.FC = () => {
             className={styles.textField}
           >
             <option value="">Select…</option>
-            {choices.map((c) => <option key={c} value={c}>{c}</option>)}
+            {choices.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
           </select>
         )}
 
@@ -490,7 +528,9 @@ const ResponsePage: React.FC = () => {
 
           {questionnaire.items.map((item, idx) => {
             // Section headers are not numbered, so they must not use up a number.
-            const questionNumber = questionnaire.items.slice(0, idx + 1).filter((i) => !isHeader(i.item_type)).length;
+            const questionNumber = questionnaire.items
+              .slice(0, idx + 1)
+              .filter((i) => !isHeader(i.item_type)).length;
             return renderQuestion(item, questionnaire, questionNumber);
           })}
 
@@ -513,10 +553,6 @@ const ResponsePage: React.FC = () => {
             )}
           </div>
 
-          {formData.accepts_files && (
-            <ReviewFiles mapId={formData.map_id} readOnly={isSubmitted} />
-          )}
-
           {/* Action bar */}
           {!isSubmitted && (
             <div className={styles.actionBar}>
@@ -530,7 +566,7 @@ const ResponsePage: React.FC = () => {
               <button
                 className={styles.btnSubmit}
                 onClick={submitReview}
-                disabled={saving || submitting}
+                disabled={saving || submitting || filesBusy}
               >
                 {submitting ? "Submitting…" : "Submit Review"}
               </button>

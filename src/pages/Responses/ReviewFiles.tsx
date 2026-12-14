@@ -11,22 +11,37 @@ interface ReviewFilesProps {
   mapId: number;
   /** A submitted or old version: files can be downloaded but not changed. */
   readOnly: boolean;
+  /** On the review form: the rubric's upload question. */
+  title?: string;
   /** For grade pages: titles the box, and renders nothing when there is no file. */
   label?: string;
+  /** Blocks uploading and deleting while the review itself is being saved or submitted. */
+  disabled?: boolean;
+  /** Reports a pending upload or delete, so the review is not submitted under it. */
+  onBusyChange?: (busy: boolean) => void;
 }
 
 const errorText = (error: unknown, fallback: string): string =>
   (error as { response?: { data?: { error?: string } } })?.response?.data?.error ?? fallback;
 
 /** Files the reviewer attaches to a peer review. */
-const ReviewFiles: React.FC<ReviewFilesProps> = ({ mapId, readOnly, label }) => {
+const ReviewFiles: React.FC<ReviewFilesProps> = ({
+  mapId,
+  readOnly,
+  label,
+  title,
+  disabled = false,
+  onBusyChange,
+}) => {
   const [files, setFiles] = useState<ReviewFile[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async (): Promise<void> => {
     try {
-      const res = await axiosClient.get<ReviewFile[]>("/responses/files", { params: { map_id: mapId } });
+      const res = await axiosClient.get<ReviewFile[]>("/responses/files", {
+        params: { map_id: mapId },
+      });
       setFiles(res.data);
     } catch (err) {
       setError(errorText(err, "Could not load the attached files."));
@@ -36,6 +51,10 @@ const ReviewFiles: React.FC<ReviewFilesProps> = ({ mapId, readOnly, label }) => 
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    onBusyChange?.(busy);
+  }, [busy, onBusyChange]);
 
   const upload = async (event: React.ChangeEvent<HTMLInputElement>): Promise<void> => {
     const input = event.target;
@@ -62,6 +81,7 @@ const ReviewFiles: React.FC<ReviewFilesProps> = ({ mapId, readOnly, label }) => 
   };
 
   const download = async (name: string): Promise<void> => {
+    setError(null);
     try {
       const res = await axiosClient.get<Blob>("/responses/download_file", {
         params: { map_id: mapId, name },
@@ -80,12 +100,15 @@ const ReviewFiles: React.FC<ReviewFilesProps> = ({ mapId, readOnly, label }) => 
 
   const remove = async (name: string): Promise<void> => {
     if (!window.confirm(`Delete ${name}?`)) return;
+    setBusy(true);
     setError(null);
     try {
       await axiosClient.delete("/responses/files", { params: { map_id: mapId, name } });
       await load();
     } catch (err) {
       setError(errorText(err, "Delete failed. Please try again."));
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -93,7 +116,7 @@ const ReviewFiles: React.FC<ReviewFilesProps> = ({ mapId, readOnly, label }) => 
 
   return (
     <div className={styles.questionBlock}>
-      <p className={styles.questionText}>{label ?? "Attached files"}</p>
+      <p className={styles.questionText}>{label ?? title ?? "Attached files"}</p>
 
       {files.length === 0 && <em className={styles.noCommentPlaceholder}>No files attached</em>}
       <ul>
@@ -108,6 +131,7 @@ const ReviewFiles: React.FC<ReviewFilesProps> = ({ mapId, readOnly, label }) => 
                 type="button"
                 className={styles.fileLink}
                 onClick={() => void remove(name)}
+                disabled={disabled || busy}
                 aria-label={`Delete ${name}`}
               >
                 Delete
@@ -120,7 +144,7 @@ const ReviewFiles: React.FC<ReviewFilesProps> = ({ mapId, readOnly, label }) => 
       {!readOnly && (
         <label>
           Add a file (up to 5 MB){" "}
-          <input type="file" onChange={(event) => void upload(event)} disabled={busy} />
+          <input type="file" onChange={(event) => void upload(event)} disabled={disabled || busy} />
         </label>
       )}
       {error && (
