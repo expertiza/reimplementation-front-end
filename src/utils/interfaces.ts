@@ -115,8 +115,8 @@ export interface IAssignmentRequest {
   has_max_review_limit?: boolean;
   has_max_outstanding_reviews?: boolean;
   max_outstanding_reviews?: number;
-  set_allowed_number_of_reviews_per_reviewer?: number;
-  set_required_number_of_reviews_per_reviewer?: number;
+  set_allowed_number_of_reviews_per_reviewer?: number | null;
+  set_required_number_of_reviews_per_reviewer?: number | null;
   is_role_based?: boolean;
   is_review_anonymous?: boolean;
   is_review_done_by_teams?: boolean;

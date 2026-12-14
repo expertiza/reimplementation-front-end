@@ -51,12 +51,12 @@ describe("transformAssignmentResponse", () => {
       expect(result.set_allowed_number_of_reviews_per_reviewer).toBe(3);
     });
 
-    it("saves 0 (no limit) when the limit is switched off", () => {
+    it("saves null (no limit) when the limit is switched off", () => {
       const request = transformAssignmentRequest({
         ...transformAssignmentResponse(makeAssignment()),
         has_max_review_limit: false,
       });
-      expect(JSON.parse(request).assignment.set_allowed_number_of_reviews_per_reviewer).toBe(0);
+      expect(JSON.parse(request).assignment.set_allowed_number_of_reviews_per_reviewer).toBeNull();
     });
   });
 
@@ -75,16 +75,16 @@ describe("transformAssignmentResponse", () => {
       expect(result.has_max_review_limit).toBe(false);
     });
 
-    it("is true when set_allowed_number_of_reviews_per_reviewer is null", () => {
+    it("is false when set_allowed_number_of_reviews_per_reviewer is null", () => {
       const result = transformAssignmentResponse(
         makeAssignment({ set_allowed_number_of_reviews_per_reviewer: null })
       );
-      expect(result.has_max_review_limit).toBe(true);
+      expect(result.has_max_review_limit).toBe(false);
     });
 
-    it("is true when set_allowed_number_of_reviews_per_reviewer is undefined", () => {
+    it("is false when set_allowed_number_of_reviews_per_reviewer is undefined", () => {
       const result = transformAssignmentResponse(makeAssignment());
-      expect(result.has_max_review_limit).toBe(true);
+      expect(result.has_max_review_limit).toBe(false);
     });
   });
 

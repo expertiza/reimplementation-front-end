@@ -4,8 +4,9 @@
  * 1. "Tasks not yet started" — assignments where the participant has not submitted
  *    anything yet (started=false, set by the backend). Shows days remaining.
  *
- * 2. "Revisions" — assignments currently in a revision stage (submissionUpdated flag). Each
- *    entry links to /student_review/list/:assignmentId so the student can act on feedback.
+ * 2. "Revisions" — assignments currently in a revision stage (submissionUpdated flag). In the
+ *    submission stage an entry links to /student_tasks/:participantId/submit (the student's own
+ *    work); in any other stage it links to /student_review/list/:assignmentId.
  *
  * 3. "Students who have teamed with you" — fetched independently via GET /participants/teammates,
  *    which returns { course_name: [name, ...] }. Grouped by course with a count badge.
@@ -97,7 +98,11 @@ const StudentTasksList: React.FC<StudentTasksListProps> = ({ revisions }) => {
               &raquo;{" "}
               {task.assignmentId ? (
                 <Link
-                  to={`/student_review/list/${task.assignmentId}`}
+                  to={
+                    task.currentStage === "submission"
+                      ? `/student_tasks/${task.participantId}/submit`
+                      : `/student_review/list/${task.assignmentId}`
+                  }
                   className={styles.revisionLink}
                 >
                   {task.name} {task.currentStage}

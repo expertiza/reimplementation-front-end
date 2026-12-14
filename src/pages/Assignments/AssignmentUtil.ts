@@ -300,10 +300,13 @@ export const transformAssignmentRequest = (values: IAssignmentFormValues): strin
     review_rubric_varies_by_topic: values.review_rubric_varies_by_topic ?? false,
     review_rubric_varies_by_role: values.review_rubric_varies_by_role ?? false,
     is_role_based: values.is_role_based ?? false,
-    // 0 means no limit
-    set_allowed_number_of_reviews_per_reviewer:
-      values.has_max_review_limit === false ? 0 : values.set_allowed_number_of_reviews_per_reviewer,
-    set_required_number_of_reviews_per_reviewer: values.set_required_number_of_reviews_per_reviewer,
+    // Unticked "Has max review limit" means no limit, which the backend stores as null
+    set_allowed_number_of_reviews_per_reviewer: values.has_max_review_limit
+      ? values.set_allowed_number_of_reviews_per_reviewer
+      : null,
+    set_required_number_of_reviews_per_reviewer: values.has_max_review_limit
+      ? values.set_required_number_of_reviews_per_reviewer
+      : null,
     // 0 means no limit
     max_outstanding_reviews:
       values.has_max_outstanding_reviews === false ? 0 : values.max_outstanding_reviews,
@@ -490,7 +493,7 @@ export const transformAssignmentResponse = (assignmentResponse: string): IAssign
     has_max_review_limit: (() => {
       const allowed =
         assignment.set_allowed_number_of_reviews_per_reviewer ?? assignment.num_reviews_allowed;
-      return allowed == null || Number(allowed) > 0;
+      return allowed != null && Number(allowed) > 0;
     })(),
     // Derive from is_penalty_calculated: the DB boolean that corresponds to this UI toggle
     apply_late_policy: assignment.is_penalty_calculated ?? false,
