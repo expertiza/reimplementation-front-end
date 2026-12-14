@@ -130,7 +130,15 @@ const TeamPeerGrades: React.FC = () => {
           .sort()
           .map((k) => backendRoundsObj[k]);
         setRoundsData(convertBackendRoundArray(orderedRounds));
-        setReviewMapIds(res.data.review_map_ids ?? []);
+        // Each cell names its review map; a round's first scored row lists them in column order.
+        setReviewMapIds(
+          orderedRounds.map(
+            (rows: unknown[]) =>
+              (rows.find(Array.isArray) as { map_id: number }[] | undefined)?.map(
+                (a) => a.map_id
+              ) ?? []
+          )
+        );
 
         if (res.data.assignment_name) setAssignmentName(res.data.assignment_name);
 
