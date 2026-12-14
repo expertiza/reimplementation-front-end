@@ -30,6 +30,36 @@ describe("transformAssignmentResponse", () => {
   // --------------------------------------------------------------------------
   // has_max_review_limit derived from set_allowed_number_of_reviews_per_reviewer
   // --------------------------------------------------------------------------
+  describe("max outstanding reviews", () => {
+    it("defaults to 2 and is on when nothing is saved", () => {
+      const result = transformAssignmentResponse(makeAssignment());
+      expect(result.max_outstanding_reviews).toBe(2);
+      expect(result.has_max_outstanding_reviews).toBe(true);
+    });
+
+    it("is off when saved as 0, and saves 0 when switched off", () => {
+      const loaded = transformAssignmentResponse(makeAssignment({ max_outstanding_reviews: 0 }));
+      expect(loaded.has_max_outstanding_reviews).toBe(false);
+      const request = transformAssignmentRequest({ ...loaded, has_max_outstanding_reviews: false });
+      expect(JSON.parse(request).assignment.max_outstanding_reviews).toBe(0);
+    });
+  });
+
+  describe("review limit default", () => {
+    it("offers 3 when no limit has been saved", () => {
+      const result = transformAssignmentResponse(makeAssignment());
+      expect(result.set_allowed_number_of_reviews_per_reviewer).toBe(3);
+    });
+
+    it("saves 0 (no limit) when the limit is switched off", () => {
+      const request = transformAssignmentRequest({
+        ...transformAssignmentResponse(makeAssignment()),
+        has_max_review_limit: false,
+      });
+      expect(JSON.parse(request).assignment.set_allowed_number_of_reviews_per_reviewer).toBe(0);
+    });
+  });
+
   describe("has_max_review_limit derivation", () => {
     it("is true when set_allowed_number_of_reviews_per_reviewer is a positive integer", () => {
       const result = transformAssignmentResponse(
@@ -45,16 +75,16 @@ describe("transformAssignmentResponse", () => {
       expect(result.has_max_review_limit).toBe(false);
     });
 
-    it("is false when set_allowed_number_of_reviews_per_reviewer is null", () => {
+    it("is true when set_allowed_number_of_reviews_per_reviewer is null", () => {
       const result = transformAssignmentResponse(
         makeAssignment({ set_allowed_number_of_reviews_per_reviewer: null })
       );
-      expect(result.has_max_review_limit).toBe(false);
+      expect(result.has_max_review_limit).toBe(true);
     });
 
-    it("is false when set_allowed_number_of_reviews_per_reviewer is undefined", () => {
+    it("is true when set_allowed_number_of_reviews_per_reviewer is undefined", () => {
       const result = transformAssignmentResponse(makeAssignment());
-      expect(result.has_max_review_limit).toBe(false);
+      expect(result.has_max_review_limit).toBe(true);
     });
   });
 

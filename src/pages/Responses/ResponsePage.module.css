@@ -283,3 +283,15 @@
   outline-offset: 2px;
   border-radius: 2px;
 }
+
+.fileLink {
+  background: none;
+  border: none;
+  padding: 0 0.25rem;
+  color: #986633;
+  cursor: pointer;
+}
+
+.fileLink:hover {
+  text-decoration: underline;
+}

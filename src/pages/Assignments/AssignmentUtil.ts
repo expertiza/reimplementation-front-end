@@ -42,6 +42,8 @@ export interface IAssignmentFormValues {
   review_rubric_varies_by_role?: boolean;
   is_role_based?: boolean;
   has_max_review_limit?: boolean;
+  has_max_outstanding_reviews?: boolean;
+  max_outstanding_reviews?: number;
   set_allowed_number_of_reviews_per_reviewer?: number;
   set_required_number_of_reviews_per_reviewer?: number;
   is_review_anonymous?: boolean;
@@ -92,6 +94,10 @@ export interface IAssignmentFormValues {
   }[];
   [key: string]: any;
 }
+
+// Same default as the legacy app
+export const DEFAULT_REVIEW_LIMIT = 3;
+export const DEFAULT_MAX_OUTSTANDING_REVIEWS = 2;
 
 const DEADLINE_TYPE = {
   SUBMISSION: 1,
@@ -294,8 +300,13 @@ export const transformAssignmentRequest = (values: IAssignmentFormValues): strin
     review_rubric_varies_by_topic: values.review_rubric_varies_by_topic ?? false,
     review_rubric_varies_by_role: values.review_rubric_varies_by_role ?? false,
     is_role_based: values.is_role_based ?? false,
-    set_allowed_number_of_reviews_per_reviewer: values.set_allowed_number_of_reviews_per_reviewer,
+    // 0 means no limit
+    set_allowed_number_of_reviews_per_reviewer:
+      values.has_max_review_limit === false ? 0 : values.set_allowed_number_of_reviews_per_reviewer,
     set_required_number_of_reviews_per_reviewer: values.set_required_number_of_reviews_per_reviewer,
+    // 0 means no limit
+    max_outstanding_reviews:
+      values.has_max_outstanding_reviews === false ? 0 : values.max_outstanding_reviews,
     is_review_anonymous: values.is_review_anonymous ?? false,
     is_review_done_by_teams: values.is_review_done_by_teams ?? false,
     allow_self_reviews: values.allow_self_reviews ?? false,
@@ -461,17 +472,25 @@ export const transformAssignmentResponse = (assignmentResponse: string): IAssign
       assignment.maximum_number_of_reviews_per_submission ?? assignment.max_reviews_per_submission,
     is_review_anonymous: assignment.is_review_anonymous ?? assignment.is_anonymous ?? false,
     allow_self_reviews: assignment.allow_self_reviews ?? assignment.is_selfreview_enabled ?? false,
+    // 0 or unset: offer the default for when the limit is switched on
     set_allowed_number_of_reviews_per_reviewer:
-      assignment.set_allowed_number_of_reviews_per_reviewer ?? assignment.num_reviews_allowed,
+      Number(
+        assignment.set_allowed_number_of_reviews_per_reviewer ?? assignment.num_reviews_allowed
+      ) || DEFAULT_REVIEW_LIMIT,
     set_required_number_of_reviews_per_reviewer:
       assignment.set_required_number_of_reviews_per_reviewer ?? assignment.num_reviews_required,
     is_review_done_by_teams: assignment.is_review_done_by_teams ?? false,
     is_role_based: assignment.is_role_based ?? false,
+    // 0 means no cap; unset (new assignment) offers the default
+    max_outstanding_reviews:
+      Number(assignment.max_outstanding_reviews) || DEFAULT_MAX_OUTSTANDING_REVIEWS,
+    has_max_outstanding_reviews:
+      assignment.max_outstanding_reviews == null || Number(assignment.max_outstanding_reviews) > 0,
     // Derive from the actual limit value: positive integer means a limit was configured
     has_max_review_limit: (() => {
       const allowed =
         assignment.set_allowed_number_of_reviews_per_reviewer ?? assignment.num_reviews_allowed;
-      return allowed != null && Number(allowed) > 0;
+      return allowed == null || Number(allowed) > 0;
     })(),
     // Derive from is_penalty_calculated: the DB boolean that corresponds to this UI toggle
     apply_late_policy: assignment.is_penalty_calculated ?? false,

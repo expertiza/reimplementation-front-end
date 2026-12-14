@@ -7,6 +7,8 @@ import {
   transformAssignmentRequest,
   REVIEW_STRATEGIES,
   REVIEW_STRATEGY_OPTIONS,
+  DEFAULT_REVIEW_LIMIT,
+  DEFAULT_MAX_OUTSTANDING_REVIEWS,
 } from "./AssignmentUtil";
 import RubricsContent, { QuestionnaireOption } from "./RubricsContent";
 import { IEditor } from "../../utils/interfaces";
@@ -148,8 +150,10 @@ const initialValues: IAssignmentFormValues = {
   review_rubric_varies_by_topic: false,
   review_rubric_varies_by_role: false,
   is_role_based: false,
-  has_max_review_limit: false,
-  set_allowed_number_of_reviews_per_reviewer: 0,
+  has_max_review_limit: true,
+  set_allowed_number_of_reviews_per_reviewer: DEFAULT_REVIEW_LIMIT,
+  has_max_outstanding_reviews: true,
+  max_outstanding_reviews: DEFAULT_MAX_OUTSTANDING_REVIEWS,
   set_required_number_of_reviews_per_reviewer: 0,
   is_review_anonymous: false,
   is_review_done_by_teams: false,
@@ -811,6 +815,21 @@ const AssignmentEditor: React.FC<IEditor> = ({ mode }) => {
                   )}
 
                   <FormCheckbox
+                    controlId="assignment-require_quiz"
+                    label="Has quiz?"
+                    name="require_quiz"
+                  />
+                  <FormCheckbox
+                    controlId="assignment-reviews_visible_to_other_reviewers"
+                    label="Reviews visible to other reviewers?"
+                    name="reviews_visible_to_other_reviewers"
+                  />
+                  <FormCheckbox
+                    controlId="assignment-is_calibrated"
+                    label="Calibration for training?"
+                    name="is_calibrated"
+                  />
+                  <FormCheckbox
                     controlId="assignment-allow_tag_prompts"
                     label="Allow tag prompts so author can tag feedback comments?"
                     name="allow_tag_prompts"
@@ -965,6 +984,40 @@ const AssignmentEditor: React.FC<IEditor> = ({ mode }) => {
                               id="allowed-reviews"
                               info="Maximum number of reviews (including required) a reviewer may do, i.e. for extra credit."
                             />
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {formik.values.review_strategy === REVIEW_STRATEGIES.AUTO_SELECTED && (
+                      <div className="mt-2">
+                        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                          <FormCheckbox
+                            controlId="assignment-has_max_outstanding_reviews"
+                            label="Has max outstanding reviews?"
+                            name="has_max_outstanding_reviews"
+                          />
+                          <ToolTip
+                            id="outstanding-reviews"
+                            info="Outstanding = requested but not yet submitted. A student must submit one before requesting another once this many are open."
+                          />
+                        </div>
+                        {formik.values.has_max_outstanding_reviews && (
+                          <div
+                            className="ms-4 mt-1"
+                            style={{ display: "flex", alignItems: "center", gap: 8 }}
+                          >
+                            <label className="form-label mb-0">
+                              Max number of outstanding reviews:
+                            </label>
+                            <div style={{ width: 80 }}>
+                              <FormInput
+                                controlId="assignment-max_outstanding_reviews"
+                                label=""
+                                name="max_outstanding_reviews"
+                                type="number"
+                              />
+                            </div>
                           </div>
                         )}
                       </div>

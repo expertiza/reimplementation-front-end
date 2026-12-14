@@ -1,17 +1,19 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import { useParams, Link, useNavigate } from "react-router-dom";
+import { useParams, useSearchParams, Link, useNavigate } from "react-router-dom";
 import axiosClient from "utils/axios_client";
+import ReviewFiles from "./ReviewFiles";
 import styles from "./ResponsePage.module.css";
 
-// ─── Shape of data returned by GET /assignments/:aid/student_review/:mid/form ───
+// ─── Shape of data returned by GET /responses/form?map_id= ───
 
-interface FormItem {
+type FormItem = {
   id: number;
   txt: string;
-  question_type: string;
+  item_type: string;
   weight: number;
   seq: number;
-}
+  alternatives: string | null;
+};
 
 interface FormQuestionnaire {
   id: number;
@@ -39,8 +41,10 @@ interface ApiResponse {
 interface FormData {
   assignment_id: number;
   assignment_name: string;
-  mapping_id: number;
-  reviewee_team_name: string | null;
+  map_id: number;
+  label: string | null;
+  accepts_files?: boolean;
+  reviewee_name: string | null;
   topic_name: string | null;
   questionnaire: FormQuestionnaire | null;
   response: ApiResponse | null;
@@ -63,14 +67,35 @@ interface ScoreAttribute {
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-const isScoredType = (qt: string) => ["Criterion", "Scale"].includes(qt);
+// Stored item_type spellings vary ("Text field", "Textarea", "Multiple choice"...), so compare normalized.
+const norm = (t: string): string => t.replace(/[\s_-]/g, "").toLowerCase();
 
-const isSingleLine = (qt: string) => ["TextField", "Text field"].includes(qt);
+const isScoredType = (qt: string): boolean => ["criterion", "scale"].includes(norm(qt));
+
+const isSingleLine = (qt: string): boolean => norm(qt) === "textfield";
+
+const isHeader = (qt: string): boolean => norm(qt) === "sectionheader";
+
+const isDropdown = (qt: string): boolean => norm(qt) === "dropdown";
+
+const isMulti = (qt: string): boolean =>
+  ["checkbox", "multiplechoicecheckbox"].includes(norm(qt));
+
+// Choice items store the picked text in `comments`; multi-select joins with "|".
+const CHOICE_SEPARATOR = "|";
+const isChoiceType = (qt: string): boolean =>
+  isDropdown(qt) || isMulti(qt) || ["multiplechoice", "multiplechoiceradio"].includes(norm(qt));
+
+const parseChoices = (alternatives: string | null): string[] =>
+  (alternatives ?? "").split(CHOICE_SEPARATOR).map((c) => c.trim()).filter(Boolean);
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
 const ResponsePage: React.FC = () => {
   const { assignmentId, mappingId } = useParams<{ assignmentId: string; mappingId: string }>();
+  const [searchParams] = useSearchParams();
+  // ?version=<response id> opens one saved review, always read-only.
+  const version = searchParams.get("version");
   const navigate = useNavigate();
 
   const [formData, setFormData] = useState<FormData | null>(null);
@@ -93,7 +118,7 @@ const ResponsePage: React.FC = () => {
 
   useEffect(() => {
     axiosClient
-      .get(`/assignments/${assignmentId}/student_review/${mappingId}/form`)
+      .get("/responses/form", { params: { map_id: mappingId, response_id: version ?? undefined } })
       .then(async (res) => {
         const data: FormData = res.data;
         setFormData(data);
@@ -108,7 +133,7 @@ const ResponsePage: React.FC = () => {
       })
       .finally(() => setLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [assignmentId, mappingId]);
+  }, [assignmentId, mappingId, version]);
 
   const initLocalState = useCallback(async (data: FormData) => {
     let resp = data.response;
@@ -116,7 +141,7 @@ const ResponsePage: React.FC = () => {
     // If no response exists yet, create one
     if (!resp) {
       try {
-        const created = await axiosClient.post("/responses", { response_map_id: data.mapping_id });
+        const created = await axiosClient.post("/responses", { response_map_id: data.map_id });
         resp = {
           id: created.data.response.id,
           is_submitted: false,
@@ -131,7 +156,7 @@ const ResponsePage: React.FC = () => {
     }
 
     setResponseId(resp.id);
-    setIsSubmitted(resp.is_submitted);
+    setIsSubmitted(Boolean(version) || resp.is_submitted);
     setLastSavedAt(resp.updated_at ?? null);
     setAdditional(resp.additional_comment || "");
 
@@ -147,13 +172,13 @@ const ResponsePage: React.FC = () => {
     // Pre-populate entries for items without saved answers
     if (data.questionnaire) {
       for (const item of data.questionnaire.items) {
-        if (!map.has(item.id)) {
+        if (!isHeader(item.item_type) && !map.has(item.id)) {
           map.set(item.id, { answer: null, comments: "" });
         }
       }
     }
     setAnswers(map);
-  }, []);
+  }, [version]);
 
   // ─── Save draft ───────────────────────────────────────────────────────────
 
@@ -229,19 +254,29 @@ const ResponsePage: React.FC = () => {
     // save first
     setSubmitting(true);
     try {
-      await axiosClient.patch(`/responses/${responseId}`, {
+      // Another window's save must be caught before ours overwrites it (compared in seconds, as the server does).
+      const stored = await axiosClient.get(`/responses/form?map_id=${mappingId}`);
+      const storedAt: string | undefined = stored.data.response?.updated_at;
+      const seconds = (time: string): number => Math.floor(Date.parse(time) / 1000);
+      if (storedAt && lastSavedAt && seconds(storedAt) !== seconds(lastSavedAt)) {
+        setSaveMsg({ type: "err", text: "Your review is out of date. Please refresh and try again." });
+        return;
+      }
+
+      const saved = await axiosClient.patch(`/responses/${responseId}`, {
         response: {
           additional_comment: additionalComment,
           scores_attributes: buildScoresAttributes(),
         },
       });
+      // Our own save moves the timestamp, so submit (and any retry) must use the new one.
+      const savedAt: string | undefined = saved.data?.response?.updated_at;
+      if (savedAt) setLastSavedAt(savedAt);
 
       // Refresh answer IDs from the authorized form endpoint before submitting.
       // Without this, a retry after a failed /submit resends answers without IDs,
       // causing Rails nested-attributes to create duplicates.
-      const refreshed = await axiosClient.get(
-        `/assignments/${assignmentId}/student_review/${mappingId}/form`
-      );
+      const refreshed = await axiosClient.get(`/responses/form?map_id=${mappingId}`);
       const newMap = new Map(answers);
       for (const a of (refreshed.data.response?.answers || []) as ApiAnswer[]) {
         newMap.set(a.item_id, { existingId: a.id, answer: a.answer, comments: a.comments || "" });
@@ -250,7 +285,7 @@ const ResponsePage: React.FC = () => {
 
       await axiosClient.patch(
         `/responses/${responseId}/submit`,
-        lastSavedAt ? { updated_at: lastSavedAt } : {}
+        savedAt ? { updated_at: savedAt } : {}
       );
       setIsSubmitted(true);
       setSaveMsg({ type: "ok", text: "Review submitted successfully." });
@@ -263,7 +298,6 @@ const ResponsePage: React.FC = () => {
       setSubmitting(false);
     }
   }, [
-    assignmentId,
     mappingId,
     responseId,
     isSubmitted,
@@ -293,8 +327,24 @@ const ResponsePage: React.FC = () => {
 
   const renderQuestion = (item: FormItem, q: FormQuestionnaire, displayNum: number) => {
     const local = answers.get(item.id) || { answer: null, comments: "" };
-    const scored = isScoredType(item.question_type);
-    const singleLine = isSingleLine(item.question_type);
+    const scored = isScoredType(item.item_type);
+    const singleLine = isSingleLine(item.item_type);
+    const choices = isChoiceType(item.item_type) ? parseChoices(item.alternatives) : [];
+    const multi = isMulti(item.item_type);
+    const picked = local.comments.split(CHOICE_SEPARATOR).filter(Boolean);
+    const locked = isSubmitted || saving || submitting;
+
+    if (isHeader(item.item_type)) {
+      return <h3 key={item.id} className={styles.rubricName}>{item.txt}</h3>;
+    }
+
+    const toggleChoice = (choice: string) =>
+      setComments(
+        item.id,
+        multi
+          ? (picked.includes(choice) ? picked.filter((c) => c !== choice) : [...picked, choice]).join(CHOICE_SEPARATOR)
+          : choice
+      );
 
     return (
       <div key={item.id} className={styles.questionBlock}>
@@ -327,7 +377,37 @@ const ResponsePage: React.FC = () => {
           </div>
         )}
 
-        {singleLine ? (
+        {choices.length > 0 && isDropdown(item.item_type) && (
+          <select
+            value={local.comments}
+            onChange={(e) => setComments(item.id, e.target.value)}
+            disabled={locked}
+            className={styles.textField}
+          >
+            <option value="">Select…</option>
+            {choices.map((c) => <option key={c} value={c}>{c}</option>)}
+          </select>
+        )}
+
+        {choices.length > 0 && !isDropdown(item.item_type) && (
+          <div className={styles.scoreRow}>
+            {choices.map((c) => (
+              <label key={c} className={styles.radioLabel}>
+                <input
+                  type={multi ? "checkbox" : "radio"}
+                  name={`choice_${item.id}`}
+                  checked={picked.includes(c)}
+                  onChange={() => toggleChoice(c)}
+                  disabled={locked}
+                  className={styles.radioInput}
+                />
+                {c}
+              </label>
+            ))}
+          </div>
+        )}
+
+        {choices.length > 0 ? null : singleLine ? (
           <input
             type="text"
             className={styles.textField}
@@ -373,15 +453,15 @@ const ResponsePage: React.FC = () => {
 
   if (!formData) return null;
 
-  const { assignment_name, reviewee_team_name, topic_name, questionnaire } = formData;
+  const { assignment_name, reviewee_name, label, topic_name, questionnaire } = formData;
 
   return (
     <div className={styles.container}>
       {/* Header */}
       <div className={styles.header}>
         <h1>
-          {isSubmitted ? "View" : "Write"} Review
-          {reviewee_team_name ? ` for ${reviewee_team_name}` : ""}
+          {isSubmitted ? "View" : "Write"} {label ?? "Response"}
+          {reviewee_name ? ` for ${reviewee_name}` : ""}
         </h1>
         <p className={styles.subhead}>
           {assignment_name}
@@ -408,7 +488,11 @@ const ResponsePage: React.FC = () => {
             </span>
           </div>
 
-          {questionnaire.items.map((item, idx) => renderQuestion(item, questionnaire, idx + 1))}
+          {questionnaire.items.map((item, idx) => {
+            // Section headers are not numbered, so they must not use up a number.
+            const questionNumber = questionnaire.items.slice(0, idx + 1).filter((i) => !isHeader(i.item_type)).length;
+            return renderQuestion(item, questionnaire, questionNumber);
+          })}
 
           {/* Additional comments */}
           <div className={styles.questionBlock}>
@@ -428,6 +512,10 @@ const ResponsePage: React.FC = () => {
               />
             )}
           </div>
+
+          {formData.accepts_files && (
+            <ReviewFiles mapId={formData.map_id} readOnly={isSubmitted} />
+          )}
 
           {/* Action bar */}
           {!isSubmitted && (

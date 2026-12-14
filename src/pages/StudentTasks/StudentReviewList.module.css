@@ -87,7 +87,7 @@
 
 /* Review table — matches Bootstrap BTable striped hover size="sm" table-secondary header */
 .reviewTable {
-  width: 100%;
+  width: auto; /* columns fit their longest content; no white space between them */
   border-collapse: collapse;
   margin-bottom: 2rem;
   font-size: 14px;
@@ -113,6 +113,7 @@
 }
 
 .reviewTable td {
+  white-space: nowrap;
   padding: 0.25rem 0.5rem;
   border-bottom: 1px solid #dee2e6;
   vertical-align: middle;
@@ -244,6 +245,14 @@
 .actionLink:hover {
   color: #7a4f1f;
   text-decoration: underline;
+}
+
+/* Earlier review versions: same colour, lighter so Begin / Update stays the main action. */
+.versionLink {
+  composes: actionLink;
+  margin-left: 1rem; /* indented under the review's own action */
+  font-weight: 400;
+  font-style: italic;
 }
 
 /* Back link */

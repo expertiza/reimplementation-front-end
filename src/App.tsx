@@ -57,6 +57,7 @@ import AssignReviewer from "./pages/Assignments/AssignReviewer";
 import StudentTasks from "./pages/StudentTasks/StudentTasks";
 import StudentTaskDetail from "pages/StudentTasks/StudentTaskDetail";
 import StudentReviewList from "pages/StudentTasks/StudentReviewList";
+import StudentQuizList from "pages/StudentTasks/StudentQuizList";
 import StudentTeams from "./pages/Student Teams/StudentTeamView";
 import StudentTeamView from "./pages/Student Teams/StudentTeamView";
 import NewTeammateAdvertisement from "./pages/Student Teams/NewTeammateAdvertisement";
@@ -92,6 +93,12 @@ function App() {
           path: "student_task_detail/:id",
           element: (
             <ProtectedRoute element={<StudentTaskDetail />} leastPrivilegeRole={ROLE.STUDENT} />
+          ),
+        },
+        {
+          path: "student_quizzes/list/:assignmentId",
+          element: (
+            <ProtectedRoute element={<StudentQuizList />} leastPrivilegeRole={ROLE.STUDENT} />
           ),
         },
         {
