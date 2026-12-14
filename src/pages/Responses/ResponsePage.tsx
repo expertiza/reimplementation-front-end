@@ -348,17 +348,25 @@ const ResponsePage: React.FC = () => {
 
     // The files sit where the rubric asks for them; several upload questions share one box.
     if (isUpload(item.item_type)) {
-      const isFirst = q.items.find((i) => isUpload(i.item_type))?.id === item.id;
-      return isFirst && formData?.accepts_files ? (
+      if (!formData?.accepts_files) return null;
+      const title = `${displayNum}. ${item.txt}`;
+      if (q.items.find((i) => isUpload(i.item_type))?.id !== item.id) {
+        return (
+          <div key={item.id} className={styles.questionBlock}>
+            <p className={styles.questionText}>{title}</p>
+          </div>
+        );
+      }
+      return (
         <ReviewFiles
           key={item.id}
-          title={`${displayNum}. ${item.txt}`}
+          title={title}
           mapId={formData.map_id}
           readOnly={isSubmitted}
           disabled={saving || submitting}
           onBusyChange={setFilesBusy}
         />
-      ) : null;
+      );
     }
 
     if (isHeader(item.item_type)) {

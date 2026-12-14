@@ -1,5 +1,3 @@
-import * as Yup from "yup";
-
 import { Button, Dropdown, Modal, Tab, Tabs } from "react-bootstrap";
 import { Form, Formik, FormikHelpers, useFormikContext } from "formik";
 import {
@@ -9,6 +7,7 @@ import {
   REVIEW_STRATEGY_OPTIONS,
   DEFAULT_REVIEW_LIMIT,
   DEFAULT_MAX_OUTSTANDING_REVIEWS,
+  validationSchema,
 } from "./AssignmentUtil";
 import RubricsContent, { QuestionnaireOption } from "./RubricsContent";
 import { IEditor } from "../../utils/interfaces";
@@ -180,27 +179,6 @@ const initialValues: IAssignmentFormValues = {
   teammate_allowed: {} as Record<string | number, string>,
   // Rubrics
 };
-
-// When a max review limit is set, at least 1 review must be allowed (0 would block all reviews);
-// required reviews can be 0 but not more than the allowed number
-const validationSchema = Yup.object({
-  name: Yup.string().required("Required"),
-  set_allowed_number_of_reviews_per_reviewer: Yup.number().when("has_max_review_limit", {
-    is: true,
-    then: (schema) => schema.required("Required").min(1, "Must be at least 1"),
-  }),
-  set_required_number_of_reviews_per_reviewer: Yup.number().when("has_max_review_limit", {
-    is: true,
-    then: (schema) =>
-      schema
-        .required("Required")
-        .min(0, "Cannot be negative")
-        .max(
-          Yup.ref("set_allowed_number_of_reviews_per_reviewer"),
-          "Cannot exceed allowed reviews"
-        ),
-  }),
-});
 
 const AssignmentEditor: React.FC<IEditor> = ({ mode }) => {
   const auth = useSelector((state: RootState) => state.authentication);

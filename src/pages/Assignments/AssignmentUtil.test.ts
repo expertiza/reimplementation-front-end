@@ -1,5 +1,9 @@
 import { describe, it, expect } from "vitest";
-import { transformAssignmentResponse, transformAssignmentRequest } from "./AssignmentUtil";
+import {
+  transformAssignmentResponse,
+  transformAssignmentRequest,
+  validationSchema,
+} from "./AssignmentUtil";
 
 // ──────────────────────────────────────────────────────────────────────────────
 // Helpers
@@ -407,5 +411,35 @@ describe("transformAssignmentRequest", () => {
       );
       expect(hasDropTopic).toBe(false);
     });
+  });
+});
+
+describe("review limit validation", () => {
+  const validate = (review_strategy: string, has_max_outstanding_reviews = true) =>
+    validationSchema.validateAt("max_outstanding_reviews", {
+      review_strategy,
+      has_max_outstanding_reviews,
+      max_outstanding_reviews: 0,
+    });
+
+  it("rejects 0 only while the limit is checked and shown", async () => {
+    await expect(validate("Auto-Selected")).rejects.toThrow("Must be at least 1");
+    await expect(validate("Auto-Selected", false)).resolves.toBe(0);
+    await expect(validate("Instructor-Selected")).resolves.toBe(0);
+  });
+
+  it("ignores the hidden required/allowed limits for other strategies", async () => {
+    const values = (review_strategy: string) => ({
+      name: "A",
+      review_strategy,
+      has_max_review_limit: true,
+      set_allowed_number_of_reviews_per_reviewer: 2,
+      set_required_number_of_reviews_per_reviewer: 3,
+    });
+
+    await expect(validationSchema.validate(values("Auto-Selected"))).rejects.toThrow(
+      "Cannot exceed allowed reviews"
+    );
+    await expect(validationSchema.validate(values("Instructor-Selected"))).resolves.toBeTruthy();
   });
 });

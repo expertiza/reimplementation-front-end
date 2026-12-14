@@ -1,3 +1,4 @@
+import * as Yup from "yup";
 import { IAssignmentRequest, IAssignmentResponse } from "../../utils/interfaces";
 import axiosClient from "../../utils/axios_client";
 
@@ -530,3 +531,30 @@ export async function loadAssignment({ params }: any) {
 
   return { ...assignmentData, questionnaires, weights: [] };
 }
+
+// The limit fields only show for the Dynamic strategy; hidden fields must not block Save.
+const whenDynamicAnd = (flag: string, then: (schema: Yup.NumberSchema) => Yup.NumberSchema) =>
+  Yup.number().when([flag, "review_strategy"], {
+    is: (checked: boolean, strategy: string) =>
+      checked && strategy === REVIEW_STRATEGIES.AUTO_SELECTED,
+    then,
+  });
+
+// When a max review limit is set, at least 1 review must be allowed (0 would block all reviews);
+// required reviews can be 0 but not more than the allowed number
+export const validationSchema = Yup.object({
+  name: Yup.string().required("Required"),
+  set_allowed_number_of_reviews_per_reviewer: whenDynamicAnd("has_max_review_limit", (schema) =>
+    schema.required("Required").min(1, "Must be at least 1")
+  ),
+  set_required_number_of_reviews_per_reviewer: whenDynamicAnd("has_max_review_limit", (schema) =>
+    schema
+      .required("Required")
+      .min(0, "Cannot be negative")
+      .max(Yup.ref("set_allowed_number_of_reviews_per_reviewer"), "Cannot exceed allowed reviews")
+  ),
+  // 0 is how the server stores "no limit", which only the unchecked box may send
+  max_outstanding_reviews: whenDynamicAnd("has_max_outstanding_reviews", (schema) =>
+    schema.required("Required").integer("Must be a whole number").min(1, "Must be at least 1")
+  ),
+});
