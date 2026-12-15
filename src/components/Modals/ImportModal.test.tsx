@@ -105,6 +105,37 @@ describe("ImportModal", () => {
     expect(skipRadio.checked).toBe(false);
   });
 
+  it.each(["Team", "CourseTeam"])("offers the four duplicate choices for %s", async (modelClass) => {
+    const metadata = {
+      ...IMPORT_METADATA,
+      available_actions_on_dup: [
+        ...IMPORT_METADATA.available_actions_on_dup,
+        "ReplaceTeamMembersAction",
+        "ChangeOffendingFieldAction",
+      ],
+    };
+    mockUseAPI.mockReturnValue(makeUseAPIResult({ data: { data: metadata } }));
+    render(<ImportModal show onHide={onHide} modelClass={modelClass} />);
+    expect(await screen.findByLabelText("Skip the existing team")).toBeChecked();
+    expect(screen.getByLabelText("Add members to the existing team")).toBeEnabled();
+    expect(screen.getByLabelText("Replace team members")).toBeEnabled();
+    expect(screen.getByLabelText("Create a team under a new name")).toBeEnabled();
+  });
+
+  it("accepts questionnaire header aliases supplied by the backend", async () => {
+    const metadata = {
+      ...IMPORT_METADATA,
+      mandatory_fields: ["name", "questionnaire_type", "txt", "item_type"],
+      header_lookup: { type: "questionnaire_type", item_text: "txt" },
+    };
+    mockUseAPI.mockReturnValue(makeUseAPIResult({ data: { data: metadata } }));
+    render(<ImportModal show onHide={onHide} modelClass="Questionnaire" />);
+    const file = { text: async () => "name,type,Item Text,item_type\nRubric,Review,Clear?,Criterion" };
+    fireEvent.change(await screen.findByLabelText(/CSV file/i), { target: { files: [file] } });
+    await userEvent.setup().click(screen.getByRole("button", { name: /^import$/i }));
+    expect(await screen.findByText(/Confirm import - questionnaires/i)).toBeInTheDocument();
+  });
+
   it("shows status when importing with no file selected", async () => {
     const user = userEvent.setup();
 

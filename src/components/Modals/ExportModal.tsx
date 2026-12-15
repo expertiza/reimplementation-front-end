@@ -94,6 +94,7 @@ const ExportSession: React.FC<ExportModalProps> = ({ show, onHide, modelClass, e
   const [optionalFields, setOptionalFields] = useState<string[]>([]);
   const [externalFields, setExternalFields] = useState<string[]>([]);
   const [allFields, setAllFields] = useState<string[]>([]);
+  const [includePublic, setIncludePublic] = useState(false);
   const [selectedFields, setSelectedFields] = useState<string[]>([]);
   const [status, setStatus] = useState<string>("");
   const { isLoading, data: exportResponse, sendRequest: fetchExports } = useAPI();
@@ -203,6 +204,9 @@ const ExportSession: React.FC<ExportModalProps> = ({ show, onHide, modelClass, e
       const orderedFields = allFields.filter((f) => selectedFields.includes(f));
 
       formData.append("ordered_fields", JSON.stringify(orderedFields));
+      if (modelClass === "Questionnaire" && includePublic) {
+        formData.append("include_public", "true");
+      }
       Object.entries(extraParams ?? {}).forEach(([key, value]) =>
         formData.append(key, String(value))
       );
@@ -270,6 +274,16 @@ const ExportSession: React.FC<ExportModalProps> = ({ show, onHide, modelClass, e
                 </div>
               </Col>
             </Row>
+
+            {modelClass === "Questionnaire" && (
+              <Form.Check
+                className="mb-3"
+                id="export-public-questionnaires"
+                label="Include public questionnaires from other instructors"
+                checked={includePublic}
+                onChange={(event) => setIncludePublic(event.target.checked)}
+              />
+            )}
 
             <Row className="mb-3">
               <Col>

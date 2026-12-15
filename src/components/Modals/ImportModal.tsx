@@ -129,14 +129,37 @@ const parseCsv = (text: string): string[][] => {
   return rows;
 };
 
-/** "Full Name" / " full_name " -> "full_name", to compare against the backend field names. */
-const normalizeHeader = (h: string) => h.trim().toLowerCase().replace(/\s+/g, "_");
+/** Match the server’s spelling rules before looking up a header such as "Item Text". */
+const normalizeHeader = (h: string) => h.trim().toLowerCase().replace(/[\s-]+/g, "_");
 
-/** Readable labels for the backend duplicate-handling actions. */
-const DUPLICATE_ACTION_LABELS: Record<string, string> = {
-  SkipRecordAction: "Skip importing if the record exists",
-  UpdateExistingRecordAction: "Update the existing record with the imported data",
-  ChangeOffendingFieldAction: "Change the conflicting field so the record is unique",
+const DUPLICATE_ACTIONS: Record<string, { label: string; help: string }> = {
+  SkipRecordAction: {
+    label: "Skip importing if the record exists",
+    help: "Skip importing records that already exist in the system.",
+  },
+  UpdateExistingRecordAction: {
+    label: "Update the existing record with the imported data",
+    help: "Update existing records with new data from the import file.",
+  },
+};
+
+const TEAM_ACTIONS: typeof DUPLICATE_ACTIONS = {
+  SkipRecordAction: {
+    label: "Skip the existing team",
+    help: "Keep the team and its current members.",
+  },
+  UpdateExistingRecordAction: {
+    label: "Add members to the existing team",
+    help: "Keep current members and add any new participants listed in the CSV.",
+  },
+  ReplaceTeamMembersAction: {
+    label: "Replace team members",
+    help: "Keep only the participants listed in the CSV. Include at least one member.",
+  },
+  ChangeOffendingFieldAction: {
+    label: "Create a team under a new name",
+    help: "Keep the original team and use the next available name, such as Team A (2).",
+  },
 };
 
 /* ----------------------------------------
@@ -159,6 +182,8 @@ const ImportModal: React.FC<ImportModalProps> = (props) =>
   props.show ? <ImportSession key={props.modelClass} {...props} /> : null;
 
 const ImportSession: React.FC<ImportModalProps> = ({ show, onHide, onImported, modelClass, extraParams }) => {
+  const actions =
+    modelClass === "Team" || modelClass === "CourseTeam" ? TEAM_ACTIONS : DUPLICATE_ACTIONS;
   const latestRead = useRef(0);
   const [readingFile, setReadingFile] = useState(false);
   const [completed, setCompleted] = useState(false);
@@ -281,6 +306,7 @@ const ImportSession: React.FC<ImportModalProps> = ({ show, onHide, onImported, m
 
   // Header row and data rows follow the "first row contains headers" switch
   const csvHeaders = useMemo(() => (useHeader ? csvRows[0] ?? [] : []), [useHeader, csvRows]);
+  const headerLookup = importResponse?.data.header_lookup;
   const csvData = useMemo(() => (useHeader ? csvRows.slice(1) : csvRows), [useHeader, csvRows]);
 
   /** Why the chosen file cannot be imported, or null when it looks fine. */
@@ -304,7 +330,10 @@ const ImportSession: React.FC<ImportModalProps> = ({ show, onHide, onImported, m
 
     if (!useHeader) return null;
 
-    const normalized = csvHeaders.map(normalizeHeader);
+    const normalized = csvHeaders.map((header) => {
+      const key = normalizeHeader(header);
+      return headerLookup?.[key] ?? key;
+    });
     const missing = mandatoryFields.filter((f) => !normalized.includes(f));
     if (missing.length > 0) {
       return `Missing required column${missing.length > 1 ? "s" : ""}: ${missing
@@ -312,14 +341,14 @@ const ImportSession: React.FC<ImportModalProps> = ({ show, onHide, onImported, m
         .join(", ")}.`;
     }
     if (availableFields.length > 0) {
-      const unknown = csvHeaders.filter((h) => !availableFields.includes(normalizeHeader(h)));
+      const unknown = csvHeaders.filter((_, i) => !availableFields.includes(normalized[i]));
       if (unknown.length > 0) {
         return `Unrecognized column${unknown.length > 1 ? "s" : ""}: ${unknown.join(", ")}.`;
       }
     }
     if (csvData.length === 0) return "The CSV file has a header row but no data rows.";
     return null;
-  }, [file, readingFile, csvRows, csvHeaders, csvData, useHeader, mandatoryFields, availableFields]);
+  }, [file, readingFile, csvRows, csvHeaders, csvData, useHeader, mandatoryFields, availableFields, headerLookup]);
 
   /* Update field selection for each dropdown */
   const handleSelectField = (event: ChangeEvent, colIndex: number) => {
@@ -560,31 +589,25 @@ const ImportSession: React.FC<ImportModalProps> = ({ show, onHide, onImported, m
                   </Form.Label>
 
                   {duplicateActions.map((action) => {
-                    let tooltipText = "";
-
-                    if (action === "SkipRecordAction") {
-                      tooltipText = "Skip importing records that already exist in the system.";
-                    } else if (action === "UpdateExistingRecordAction") {
-                      tooltipText = "Update existing records with new data from the import file.";
-                    } else if (action === "ChangeOffendingFieldAction") {
-                      tooltipText =
-                        "Modify the conflicting field to make the record unique before importing.";
-                    }
+                    const option = actions[action];
 
                     return (
                       <div key={action} className="d-flex align-items-center mb-1">
                         <Form.Check
                           type="radio"
+                          id={`duplicate-action-${action}`}
                           name="duplicate_action"
                           style={TABLE_TEXT}
                           checked={duplicateAction === action}
                           onChange={() => setDuplicateAction(action)}
-                          label={DUPLICATE_ACTION_LABELS[action] ?? action}
+                          label={option?.label ?? action}
                         />
                         <OverlayTrigger
                           placement="right"
                           overlay={
-                            <Tooltip id={`duplicate-action-${action}-tip`}>{tooltipText}</Tooltip>
+                            <Tooltip id={`duplicate-action-${action}-tip`}>
+                              {option?.help ?? action}
+                            </Tooltip>
                           }
                         >
                           <span style={{ cursor: "help", marginLeft: 6 }}>
