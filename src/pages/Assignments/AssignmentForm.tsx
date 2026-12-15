@@ -815,7 +815,7 @@ const AssignmentForm: React.FC<AssignmentFormProps> = ({
                   </div>
 
                   <div className="mt-3 d-flex align-items-center gap-3">
-                    <label className="form-label mb-0">Score per rubric item:</label>
+                    <label className="form-label mb-0">Instructor grade scale:</label>
                     <label className="form-label mb-0">Min:</label>
                     <input
                       type="number"
@@ -843,6 +843,10 @@ const AssignmentForm: React.FC<AssignmentFormProps> = ({
                       }
                     />
                   </div>
+                  <small className="text-muted">
+                    Limits the grade an instructor can give a review in this assignment. Defaults to
+                    the rubric's item range.
+                  </small>
                 </div>
               </Tab>
 

@@ -1068,13 +1068,13 @@ const AssignmentEditor: React.FC<IEditor> = ({ mode }) => {
                       </div>
                     </div>
 
-                    {/* Score per rubric item (the instructor grade scale) — auto-populated from questionnaire 1, editable by instructor */}
+                    {/* Instructor grade scale — auto-populated from questionnaire 1, editable by instructor */}
                     <GradeOutOfBoundsChecker assignmentId={id ?? null} />
                     <div
                       className="mt-3"
                       style={{ display: "flex", alignItems: "center", gap: 12 }}
                     >
-                      <label className="form-label mb-0">Score per rubric item:</label>
+                      <label className="form-label mb-0">Instructor grade scale:</label>
                       <label className="form-label mb-0">Min:</label>
                       <input
                         type="number"
@@ -1102,6 +1102,10 @@ const AssignmentEditor: React.FC<IEditor> = ({ mode }) => {
                         }
                       />
                     </div>
+                    <small className="text-muted">
+                      Limits the grade an instructor can give a review in this assignment. Defaults
+                      to the rubric's item range.
+                    </small>
                     {formik.values.is_role_based && (
                       <div className="mt-3" style={{ paddingLeft: 30, maxWidth: "520px" }}>
                         {!id && (
