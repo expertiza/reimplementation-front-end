@@ -3,7 +3,9 @@ import {
   createFolder,
   deleteFiles,
   downloadFile,
-  listFiles,
+  listSubmittedArtifacts,
+  downloadReviewFile,
+  listReviewSubmittedArtifacts,
   removeHyperlink,
   submitFile,
   submitHyperlink,
@@ -26,15 +28,47 @@ describe("SubmittedContentUtil", () => {
     vi.clearAllMocks();
   });
 
-  test("listFiles sends the participant id and a flat folder[name] param", async () => {
+  test("listSubmittedArtifacts sends the participant id and a flat folder[name] param", async () => {
     mockedClient.get.mockResolvedValueOnce({ data: { files: [], folders: [], hyperlinks: [] } });
 
-    const result = await listFiles(123, "/diagrams");
+    const result = await listSubmittedArtifacts(123, "/diagrams");
 
-    expect(mockedClient.get).toHaveBeenCalledWith("/submitted_content/list_files", {
+    expect(mockedClient.get).toHaveBeenCalledWith("/submitted_content/list_submitted_artifacts", {
       params: { id: 123, "folder[name]": "/diagrams" },
     });
     expect(result).toEqual({ files: [], folders: [], hyperlinks: [] });
+  });
+
+  // The reviewer's download calls the student_review download URL for the mapping (no
+  // participant id), sends the folder and file name the backend expects, asks for the
+  // response as a blob (raw file bytes), and returns that blob unchanged.
+  test("downloadReviewFile is keyed by the review mapping and fetches a blob", async () => {
+    const blob = new Blob(["work"]);
+    mockedClient.get.mockResolvedValueOnce({ data: blob });
+
+    const result = await downloadReviewFile(4, 12, "report.pdf", "/");
+
+    expect(mockedClient.get).toHaveBeenCalledWith("/assignments/4/student_review/12/download", {
+      params: { "current_folder[name]": "/", download: "report.pdf" },
+      responseType: "blob",
+    });
+    expect(result).toBe(blob);
+  });
+
+  // The reviewer's listing calls the student_review list_submitted_artifacts URL for the
+  // mapping and passes the folder as a flat folder[name] param, the same way
+  // listSubmittedArtifacts does.
+  test("listReviewSubmittedArtifacts is keyed by the review mapping, not a participant id", async () => {
+    mockedClient.get.mockResolvedValueOnce({ data: { files: [], folders: [], hyperlinks: [] } });
+
+    await listReviewSubmittedArtifacts(4, 12, "/docs");
+
+    expect(mockedClient.get).toHaveBeenCalledWith(
+      "/assignments/4/student_review/12/list_submitted_artifacts",
+      {
+        params: { "folder[name]": "/docs" },
+      }
+    );
   });
 
   test("submitFile posts multipart form data with uploaded_file", async () => {
