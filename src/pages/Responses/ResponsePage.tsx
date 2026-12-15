@@ -263,11 +263,11 @@ const ResponsePage: React.FC = () => {
     // save first
     setSubmitting(true);
     try {
-      // Another window's save must be caught before ours overwrites it (compared in seconds, as the server does).
+      // Another window may have saved since we loaded; stop before ours overwrites it.
+      // Compared to the millisecond, as the server does.
       const stored = await axiosClient.get(`/responses/form?map_id=${mappingId}`);
       const storedAt: string | undefined = stored.data.response?.updated_at;
-      const seconds = (time: string): number => Math.floor(Date.parse(time) / 1000);
-      if (storedAt && lastSavedAt && seconds(storedAt) !== seconds(lastSavedAt)) {
+      if (storedAt && lastSavedAt && Date.parse(storedAt) !== Date.parse(lastSavedAt)) {
         setSaveMsg({
           type: "err",
           text: "Your review is out of date. Please refresh and try again.",
@@ -346,7 +346,8 @@ const ResponsePage: React.FC = () => {
     const picked = local.comments.split(CHOICE_SEPARATOR).filter(Boolean);
     const locked = isSubmitted || saving || submitting;
 
-    // The files sit where the rubric asks for them; several upload questions share one box.
+    // An "Upload file" question is shown as the review's file box, at the place the rubric puts it.
+    // With several upload questions only the first gets the box; the others show just their text.
     if (isUpload(item.item_type)) {
       if (!formData?.accepts_files) return null;
       const title = `${displayNum}. ${item.txt}`;

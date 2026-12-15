@@ -2,11 +2,13 @@ import React, { useCallback, useEffect, useState } from "react";
 import axiosClient from "utils/axios_client";
 import styles from "./ResponsePage.module.css";
 
+/** One attached file, as listed by GET /responses/files. */
 interface ReviewFile {
   name: string;
   size: number;
 }
 
+/** Props of the box that lists, uploads, downloads and deletes the files attached to one peer review. */
 interface ReviewFilesProps {
   mapId: number;
   /** A submitted or old version: files can be downloaded but not changed. */
