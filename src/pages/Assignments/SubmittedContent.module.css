@@ -28,3 +28,9 @@
   background-color: rgb(159, 156, 156);
   color: white;
 }
+
+/* Caps the Files and Hyperlinks tables at the same width so they line up and do not
+   stretch across wide screens. Also used by the review page's Submission section. */
+.tables {
+  max-width: 750px;
+}

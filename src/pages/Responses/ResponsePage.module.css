@@ -283,3 +283,24 @@
   outline-offset: 2px;
   border-radius: 2px;
 }
+
+/* Reviewee's submission, shown above the rubric */
+.submission {
+  border-bottom: 1px solid #e0e0e0;
+  padding-bottom: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.submissionTitle {
+  font-size: 18px;
+  font-weight: 600;
+  color: #333;
+  margin: 0 0 0.75rem;
+  text-align: left;
+}
+
+.submissionEmpty {
+  color: #666;
+  font-size: 15px;
+  margin: 0;
+}

@@ -7,7 +7,7 @@ import SubmittedContent from "../SubmittedContent";
 import * as submittedContentUtil from "../SubmittedContentUtil";
 
 vi.mock("../SubmittedContentUtil", () => ({
-  listFiles: vi.fn(),
+  listSubmittedArtifacts: vi.fn(),
   submitFile: vi.fn(),
   submitHyperlink: vi.fn(),
   removeHyperlink: vi.fn(),
@@ -68,7 +68,7 @@ describe("SubmittedContent", () => {
     mockedService.getFileIcon.mockReturnValue("📄");
     mockedService.validateFile.mockReturnValue({ valid: true });
     mockedService.validateUrl.mockReturnValue({ valid: true });
-    mockedService.listFiles.mockResolvedValue({
+    mockedService.listSubmittedArtifacts.mockResolvedValue({
       current_folder: "/",
       files: [{ name: "report.pdf", size: 1024, type: "pdf", modified_at: "2026-01-01T00:00:00Z" }],
       folders: [],
@@ -86,7 +86,7 @@ describe("SubmittedContent", () => {
 
   test("does not offer folder or refresh controls", async () => {
     renderPage();
-    await waitFor(() => expect(mockedService.listFiles).toHaveBeenCalled());
+    await waitFor(() => expect(mockedService.listSubmittedArtifacts).toHaveBeenCalled());
 
     expect(screen.queryByRole("button", { name: /new folder/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /refresh/i })).not.toBeInTheDocument();
@@ -95,7 +95,7 @@ describe("SubmittedContent", () => {
   test("loads the participant folder on mount and renders its contents", async () => {
     renderPage();
 
-    await waitFor(() => expect(mockedService.listFiles).toHaveBeenCalledWith(42, "/"));
+    await waitFor(() => expect(mockedService.listSubmittedArtifacts).toHaveBeenCalledWith(42, "/"));
     expect(await screen.findByText(/report\.pdf/)).toBeInTheDocument();
     expect(screen.getByText("https://example.com")).toBeInTheDocument();
   });
@@ -105,7 +105,7 @@ describe("SubmittedContent", () => {
       message: "The link has been successfully submitted.",
     });
     renderPage();
-    await waitFor(() => expect(mockedService.listFiles).toHaveBeenCalled());
+    await waitFor(() => expect(mockedService.listSubmittedArtifacts).toHaveBeenCalled());
 
     fireEvent.click(screen.getByRole("button", { name: /add hyperlink/i }));
     const dialog = await screen.findByRole("dialog");
@@ -117,7 +117,7 @@ describe("SubmittedContent", () => {
     await waitFor(() =>
       expect(mockedService.submitHyperlink).toHaveBeenCalledWith(42, "https://github.com/example")
     );
-    await waitFor(() => expect(mockedService.listFiles).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(mockedService.listSubmittedArtifacts).toHaveBeenCalledTimes(2));
   });
 
   test("removes a hyperlink by its index once the modal is confirmed", async () => {
@@ -190,7 +190,7 @@ describe("SubmittedContent", () => {
   });
 
   test("shows the error message the server rendered", async () => {
-    mockedService.listFiles.mockRejectedValueOnce(
+    mockedService.listSubmittedArtifacts.mockRejectedValueOnce(
       new Error("Participant is not associated with a team.")
     );
     renderPage();
