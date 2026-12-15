@@ -815,7 +815,7 @@ const AssignmentForm: React.FC<AssignmentFormProps> = ({
                   </div>
 
                   <div className="mt-3 d-flex align-items-center gap-3">
-                    <label className="form-label mb-0">Instructor grade scale:</label>
+                    <label className="form-label mb-0">Score per rubric item:</label>
                     <label className="form-label mb-0">Min:</label>
                     <input
                       type="number"

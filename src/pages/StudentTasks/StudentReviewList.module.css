@@ -149,21 +149,13 @@
   color: #41464b;
 }
 
-/* Request a new review — no border, heading centered over the picker */
+/* Request a new review — no border */
 .requestSection {
   margin-bottom: 2rem;
 }
 
 .requestInner {
   width: 33%;
-}
-
-.requestSection h2 {
-  font-size: 16px;
-  font-weight: 600;
-  color: #333;
-  margin: 0 0 0.6rem;
-  text-align: left;
 }
 
 /* Topic picker dropdown row */
