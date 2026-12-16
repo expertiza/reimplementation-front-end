@@ -119,7 +119,7 @@ describe("ImportModal", () => {
     expect(await screen.findByLabelText("Skip the existing team")).toBeChecked();
     expect(screen.getByLabelText("Add members to the existing team")).toBeEnabled();
     expect(screen.getByLabelText("Replace team members")).toBeEnabled();
-    expect(screen.getByLabelText("Create a team under a new name")).toBeEnabled();
+    expect(screen.getByLabelText("Rename the incoming team")).toBeEnabled();
   });
 
   it("accepts questionnaire header aliases supplied by the backend", async () => {
@@ -288,51 +288,27 @@ describe("ImportModal", () => {
     expect(postCall).toBeDefined();
     const form: FormData = postCall![0].data;
     expect(form.get("assignment_id")).toBe("7");
+    expect(form.has("create_missing_users")).toBe(false);
     expect(postCall![0].url).toBe("/import/AssignmentParticipant");
   });
 
-  it("offers create-missing-users only when supported and sends it when ticked", async () => {
-    const user = userEvent.setup();
-    const sendImportSpy = vi.fn();
-    mockUseAPI.mockReturnValue(
-      makeUseAPIResult({
-        data: { data: { ...IMPORT_METADATA, supports_user_creation: true } },
-        sendRequest: sendImportSpy,
-      })
-    );
+  it.each(["AssignmentParticipant", "CourseParticipant"])(
+    "explains automatic account creation for %s without a checkbox",
+    async (modelClass) => {
+      mockUseAPI.mockReturnValue(makeUseAPIResult({ data: { data: IMPORT_METADATA } }));
+      render(<ImportModal show onHide={onHide} modelClass={modelClass} />);
+      expect(await screen.findByText(/For new usernames, include a name and email/i)).toBeInTheDocument();
+      expect(screen.queryByLabelText(/Create accounts for usernames/i)).toBeNull();
+      expect(screen.getAllByRole("radio")).toHaveLength(2);
+    }
+  );
 
-    await act(async () => {
-      render(<ImportModal show={true} onHide={onHide} modelClass="AssignmentParticipant" />);
-    });
-    await user.click(await screen.findByLabelText(/Create accounts for usernames/i));
-
-    const fakeFile = {
-      name: "roster.csv",
-      text: vi.fn().mockResolvedValue("email\nuser1@example.com"),
-    };
-    await act(async () => {
-      fireEvent.change(screen.getByLabelText(/CSV file/i), {
-        target: { files: [fakeFile] as any },
-      });
-    });
-    await act(async () => {
-      await user.click(screen.getByRole("button", { name: /^import$/i }));
-    });
-    await act(async () => {
-      await user.click(await screen.findByRole("button", { name: /confirm & import/i }));
-    });
-
-    const postCall = sendImportSpy.mock.calls.find(([cfg]) => cfg?.data instanceof FormData);
-    expect((postCall![0].data as FormData).get("create_missing_users")).toBe("true");
-  });
-
-  it("hides the create-accounts option when the backend does not support it", async () => {
-    mockUseAPI.mockReturnValue(makeUseAPIResult({ data: { data: IMPORT_METADATA } }));
-    await act(async () => {
-      render(<ImportModal show={true} onHide={onHide} modelClass="Team" />);
-    });
-    await screen.findByText(/Mandatory fields/i);
-    expect(screen.queryByLabelText(/Create accounts for usernames/i)).toBeNull();
+  it("explains user imports without showing a duplicate choice when only Skip is available", async () => {
+    const metadata = { ...IMPORT_METADATA, available_actions_on_dup: ["SkipRecordAction"] };
+    mockUseAPI.mockReturnValue(makeUseAPIResult({ data: { data: metadata } }));
+    render(<ImportModal show onHide={onHide} modelClass="User" />);
+    expect(await screen.findByText(/Existing usernames are skipped/i)).toBeInTheDocument();
+    expect(screen.queryByRole("radio")).toBeNull();
   });
 
   it("calls onHide when cancel is clicked", async () => {

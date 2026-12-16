@@ -157,7 +157,7 @@ const TEAM_ACTIONS: typeof DUPLICATE_ACTIONS = {
     help: "Keep only the participants listed in the CSV. Include at least one member.",
   },
   ChangeOffendingFieldAction: {
-    label: "Create a team under a new name",
+    label: "Rename the incoming team",
     help: "Keep the original team and use the next available name, such as Team A (2).",
   },
 };
@@ -201,10 +201,6 @@ const ImportSession: React.FC<ImportModalProps> = ({ show, onHide, onImported, m
   const [optionalFields, setOptionalFields] = useState<string[]>([]);
   const [externalFields, setExternalFields] = useState<string[]>([]);
   const [duplicateActions, setDuplicateActions] = useState<string[]>([]);
-  // Backend says whether unknown usernames can be turned into new accounts (opt-in)
-  const [supportsUserCreation, setSupportsUserCreation] = useState<boolean>(false);
-  const [createMissingUsers, setCreateMissingUsers] = useState<boolean>(false);
-
   /* CSV parsing & selection state */
   const [selectedFields, setSelectedFields] = useState<string[]>([]);
   const [availableFields, setAvailableFields] = useState<string[]>([]);
@@ -268,7 +264,6 @@ const ImportSession: React.FC<ImportModalProps> = ({ show, onHide, onImported, m
     setOptionalFields(data.optional_fields);
     setExternalFields(data.external_fields);
     setDuplicateActions(data.available_actions_on_dup);
-    setSupportsUserCreation(Boolean(data.supports_user_creation));
 
     setAvailableFields([
       ...data.mandatory_fields,
@@ -395,10 +390,6 @@ const ImportSession: React.FC<ImportModalProps> = ({ show, onHide, onImported, m
 
       if (duplicateAction) {
         formData.append("dup_action", duplicateAction);
-      }
-
-      if (supportsUserCreation && createMissingUsers) {
-        formData.append("create_missing_users", "true");
       }
 
       if (!useHeader) {
@@ -579,65 +570,52 @@ const ImportSession: React.FC<ImportModalProps> = ({ show, onHide, onImported, m
                 </Alert>
               )}
 
-              {/* ---------------------------------------------------------
-               * DUPLICATE HANDLING
-               * --------------------------------------------------------- */}
-              <Row className="mb-3">
-                <Col>
-                  <Form.Label className="fw-semibold" style={TABLE_TEXT}>
-                    Duplicate handling
-                  </Form.Label>
+              {modelClass === "User" && (
+                <p>New accounts are created automatically. Existing usernames are skipped.</p>
+              )}
+              {(modelClass === "AssignmentParticipant" || modelClass === "CourseParticipant") && (
+                <p>
+                  For new usernames, include a name and email. Instructors and administrators
+                  automatically create student accounts when importing these rows.
+                </p>
+              )}
 
-                  {duplicateActions.map((action) => {
-                    const option = actions[action];
-
-                    return (
-                      <div key={action} className="d-flex align-items-center mb-1">
-                        <Form.Check
-                          type="radio"
-                          id={`duplicate-action-${action}`}
-                          name="duplicate_action"
-                          style={TABLE_TEXT}
-                          checked={duplicateAction === action}
-                          onChange={() => setDuplicateAction(action)}
-                          label={option?.label ?? action}
-                        />
-                        <OverlayTrigger
-                          placement="right"
-                          overlay={
-                            <Tooltip id={`duplicate-action-${action}-tip`}>
-                              {option?.help ?? action}
-                            </Tooltip>
-                          }
-                        >
-                          <span style={{ cursor: "help", marginLeft: 6 }}>
-                            <Icon name="info" size={14} />
-                          </span>
-                        </OverlayTrigger>
-                      </div>
-                    );
-                  })}
-                </Col>
-              </Row>
-
-              {/* ---------------------------------------------------------
-               * CREATE MISSING USERS (only for imports that support it)
-               * --------------------------------------------------------- */}
-              {supportsUserCreation && (
+              {duplicateActions.length > 1 && (
                 <Row className="mb-3">
                   <Col>
-                    <Form.Check
-                      type="checkbox"
-                      id="create-missing-users"
-                      style={TABLE_TEXT}
-                      checked={createMissingUsers}
-                      onChange={(e) => setCreateMissingUsers(e.target.checked)}
-                      label="Create accounts for usernames that do not exist yet"
-                    />
-                    <div style={{ ...STANDARD_TEXT, fontSize: 12, color: "#666" }}>
-                      Rows for new usernames must include name and email. New accounts are assigned
-                      a new password which the user must reset.
-                    </div>
+                    <Form.Label className="fw-semibold" style={TABLE_TEXT}>
+                      Duplicate handling
+                    </Form.Label>
+
+                    {duplicateActions.map((action) => {
+                      const option = actions[action];
+
+                      return (
+                        <div key={action} className="d-flex align-items-center mb-1">
+                          <Form.Check
+                            type="radio"
+                            id={`duplicate-action-${action}`}
+                            name="duplicate_action"
+                            style={TABLE_TEXT}
+                            checked={duplicateAction === action}
+                            onChange={() => setDuplicateAction(action)}
+                            label={option?.label ?? action}
+                          />
+                          <OverlayTrigger
+                            placement="right"
+                            overlay={
+                              <Tooltip id={`duplicate-action-${action}-tip`}>
+                                {option?.help ?? action}
+                              </Tooltip>
+                            }
+                          >
+                            <span style={{ cursor: "help", marginLeft: 6 }}>
+                              <Icon name="info" size={14} />
+                            </span>
+                          </OverlayTrigger>
+                        </div>
+                      );
+                    })}
                   </Col>
                 </Row>
               )}
