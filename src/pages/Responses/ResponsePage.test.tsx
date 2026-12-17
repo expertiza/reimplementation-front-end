@@ -17,6 +17,7 @@ const upload = (id: number, txt: string) => ({
 });
 
 describe("ResponsePage", () => {
+  // A rubric with two upload questions shows both texts, but only one place to add files.
   it("shows every upload question with one shared file box", async () => {
     vi.mocked(axiosClient.get).mockImplementation((url: string) =>
       Promise.resolve({

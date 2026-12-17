@@ -49,6 +49,7 @@ const renderList = async (overrides: Record<string, unknown> = {}) => {
 };
 
 describe("StudentReviewList", () => {
+  // One-round assignment below its cap: Required tile, "View" without a round, and the request button.
   it("shows the required count, a plain View for one round, and the request button", async () => {
     await renderList();
 
@@ -57,6 +58,7 @@ describe("StudentReviewList", () => {
     expect(screen.getByRole("button", { name: "Assign me a review" })).toBeTruthy();
   });
 
+  // Several rounds: the link says which round. At the allowed cap there is no request button.
   it("names the round when there are several, and hides the button at the allowed cap", async () => {
     await renderList({ num_review_rounds: 2, can_request_review: false });
 

@@ -55,7 +55,7 @@ describe("ReviewSubmission", () => {
 
     fireEvent.click(await screen.findByTitle("Download report.pdf"));
 
-    expect(mockedSave).toHaveBeenCalledWith("4", "12", "report.pdf", "/");
+    expect(mockedSave).toHaveBeenCalledWith("12", "report.pdf", "/");
   });
 
   // If a download fails, the error message is shown and the file list stays on screen,

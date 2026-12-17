@@ -8,6 +8,8 @@ vi.mock("utils/axios_client", () => ({
 }));
 
 describe("ReviewFiles", () => {
+  // A failed download shows an error that disappears on retry, and an upload in progress tells the
+  // parent it is busy (so the review is not submitted under it).
   it("clears a download error on retry and reports a pending upload", async () => {
     const get = vi.mocked(axiosClient.get);
     get.mockResolvedValue({ data: [{ name: "a.txt", size: 5 }] });

@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useState } from "react";
 import axiosClient from "utils/axios_client";
+import { downloadUpload, saveBlobToDisk } from "../Assignments/SubmittedContentUtil";
 import styles from "./ResponsePage.module.css";
 
-/** One attached file, as listed by GET /responses/files. */
+/** Name and size of one attached file. GET /responses/files returns a list of these, one per file. */
 interface ReviewFile {
   name: string;
   size: number;
@@ -85,18 +86,10 @@ const ReviewFiles: React.FC<ReviewFilesProps> = ({
   const download = async (name: string): Promise<void> => {
     setError(null);
     try {
-      const res = await axiosClient.get<Blob>("/responses/download_file", {
-        params: { map_id: mapId, name },
-        responseType: "blob",
-      });
-      const url = window.URL.createObjectURL(res.data);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = name;
-      link.click();
-      window.URL.revokeObjectURL(url);
-    } catch {
-      setError("Download failed. Please try again.");
+      const blob = await downloadUpload({ source: "attachment", map_id: mapId, download: name });
+      saveBlobToDisk(blob, name);
+    } catch (err) {
+      setError(errorText(err, "Download failed. Please try again."));
     }
   };
 
