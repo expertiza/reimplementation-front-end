@@ -179,7 +179,15 @@ export const removeHyperlink = async (participantId: number, index: number): Pro
   }
 };
 
-/** Which files GET /download serves; each has its own access rule on the server. */
+/**
+ * The query parameters of GET /download. `source` says whose file it is, and each source needs
+ * different extra fields:
+ * - "submission": a file your own team uploaded as its work; `id` is your participant id.
+ * - "reviewed_submission": a file of the team you are reviewing; `map_id` is the review's id.
+ * - "attachment": a file the reviewer attached to a review; `map_id` is the review's id.
+ * `download` is the file name and `current_folder[name]` the folder inside the team's uploads.
+ * The server decides who may download what.
+ */
 export type DownloadParams = Readonly<
   { download: string } & (
     | { source: "submission"; id: number; "current_folder[name]": string }
@@ -193,8 +201,9 @@ export type DownloadParams = Readonly<
 >;
 
 /**
- * A blob request gets its error body as a Blob too, which hides the server's message. Turns it
- * back into the JSON object the rest of the app reads; anything else is left as it was.
+ * Downloads ask axios for the response as a Blob (the file's bytes). If the server answers with an
+ * error, its JSON message also arrives as a Blob, which axios cannot read as an object. This reads
+ * it back into an object so the screen can show the message. Any other error is left as it was.
  */
 const decodeErrorBody = async (error: unknown): Promise<void> => {
   const response = (error as { response?: { data?: unknown } })?.response;
@@ -206,7 +215,10 @@ const decodeErrorBody = async (error: unknown): Promise<void> => {
   }
 };
 
-/** GET /download — the one download endpoint; returns the raw bytes as a Blob. */
+/**
+ * GET /download — the one download endpoint. Returns the file as a Blob: the browser's container
+ * for raw file bytes, which can be saved to disk or read as text.
+ */
 export const downloadUpload = async (params: DownloadParams): Promise<Blob> => {
   try {
     const response = await axiosClient.get<Blob>("/download", { params, responseType: "blob" });
