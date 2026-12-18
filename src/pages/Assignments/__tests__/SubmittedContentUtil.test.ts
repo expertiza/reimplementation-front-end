@@ -23,6 +23,8 @@ const mockedClient = axiosClient as unknown as {
   delete: ReturnType<typeof vi.fn>;
 };
 
+// A Blob (Binary Large Object) is the browser's container for raw file bytes. The download
+// functions return one for the file's contents, and a failed download's error body is also a Blob.
 describe("SubmittedContentUtil", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -39,17 +41,22 @@ describe("SubmittedContentUtil", () => {
     expect(result).toEqual({ files: [], folders: [], hyperlinks: [] });
   });
 
-  // The reviewer's download calls the student_review download URL for the mapping (no
-  // participant id), sends the folder and file name the backend expects, asks for the
-  // response as a blob (raw file bytes), and returns that blob unchanged.
+  // The reviewer's download names the review mapping (no participant id), sends the folder
+  // and file name the backend expects, asks for the response as a blob (raw file bytes),
+  // and returns that blob unchanged.
   test("downloadReviewFile is keyed by the review mapping and fetches a blob", async () => {
     const blob = new Blob(["work"]);
     mockedClient.get.mockResolvedValueOnce({ data: blob });
 
-    const result = await downloadReviewFile(4, 12, "report.pdf", "/");
+    const result = await downloadReviewFile(12, "report.pdf", "/");
 
-    expect(mockedClient.get).toHaveBeenCalledWith("/assignments/4/student_review/12/download", {
-      params: { "current_folder[name]": "/", download: "report.pdf" },
+    expect(mockedClient.get).toHaveBeenCalledWith("/download", {
+      params: {
+        source: "reviewed_submission",
+        map_id: 12,
+        "current_folder[name]": "/",
+        download: "report.pdf",
+      },
       responseType: "blob",
     });
     expect(result).toBe(blob);
@@ -122,11 +129,21 @@ describe("SubmittedContentUtil", () => {
 
     const result = await downloadFile(123, "test.pdf", "/");
 
-    expect(mockedClient.get).toHaveBeenCalledWith("/submitted_content/download", {
-      params: { id: 123, "current_folder[name]": "/", download: "test.pdf" },
+    expect(mockedClient.get).toHaveBeenCalledWith("/download", {
+      params: { source: "submission", id: 123, "current_folder[name]": "/", download: "test.pdf" },
       responseType: "blob",
     });
     expect(result).toBe(blob);
+  });
+
+  // A blob request returns the error body as a Blob; the server's message must still reach the user.
+  test("downloadFile reports the server's message from a blob error body", async () => {
+    const json = JSON.stringify({ error: "File 'a.txt' does not exist." });
+    // jsdom's Blob has no text(), which every supported browser does
+    const body = Object.assign(new Blob([json]), { text: () => Promise.resolve(json) });
+    mockedClient.get.mockRejectedValueOnce({ response: { data: body } });
+
+    await expect(downloadFile(1, "a.txt")).rejects.toThrow("File 'a.txt' does not exist.");
   });
 
   test("createFolder posts faction[create]", async () => {

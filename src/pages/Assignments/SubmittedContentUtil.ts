@@ -13,7 +13,6 @@ import {
  *
  *   GET    /submitted_content                          index
  *   GET    /submitted_content/list_submitted_artifacts list_submitted_artifacts
- *   GET    /submitted_content/download                 download
  *   POST   /submitted_content/submit_file              submit_file
  *   POST   /submitted_content/submit_hyperlink         submit_hyperlink
  *   POST   /submitted_content/folder_action            folder_action
@@ -180,25 +179,76 @@ export const removeHyperlink = async (participantId: number, index: number): Pro
   }
 };
 
-/** GET /submitted_content/download — returns the raw bytes as a Blob. */
+/**
+ * The query parameters of GET /download. `source` says whose file it is, and each source needs
+ * different extra fields:
+ * - "submission": a file your own team uploaded as its work; `id` is your participant id.
+ * - "reviewed_submission": a file of the team you are reviewing; `map_id` is the review's id.
+ * - "attachment": a file the reviewer attached to a review; `map_id` is the review's id.
+ * `download` is the file name and `current_folder[name]` the folder inside the team's uploads.
+ * The server decides who may download what.
+ */
+export type DownloadParams = Readonly<
+  { download: string } & (
+    | { source: "submission"; id: number; "current_folder[name]": string }
+    | {
+        source: "reviewed_submission";
+        map_id: number | string;
+        "current_folder[name]": string;
+      }
+    | { source: "attachment"; map_id: number }
+  )
+>;
+
+/**
+ * Downloads ask axios for the response as a Blob (the file's bytes). If the server answers with an
+ * error, its JSON message also arrives as a Blob, which axios cannot read as an object. This reads
+ * it back into an object so the screen can show the message. Any other error is left as it was.
+ */
+const decodeErrorBody = async (error: unknown): Promise<void> => {
+  const response = (error as { response?: { data?: unknown } })?.response;
+  if (!(response?.data instanceof Blob)) return;
+  try {
+    response.data = JSON.parse(await response.data.text());
+  } catch {
+    // Not JSON (e.g. a proxy's error page): keep the generic message
+  }
+};
+
+/**
+ * GET /download — the one download endpoint. Returns the file as a Blob: the browser's container
+ * for raw file bytes, which can be saved to disk or read as text.
+ */
+export const downloadUpload = async (params: DownloadParams): Promise<Blob> => {
+  try {
+    const response = await axiosClient.get<Blob>("/download", { params, responseType: "blob" });
+    return response.data;
+  } catch (error) {
+    await decodeErrorBody(error);
+    throw error;
+  }
+};
+
+/** A file of your own team's submission. */
 export const downloadFile = async (
   participantId: number,
   fileName: string,
   folder = "/"
 ): Promise<Blob> => {
   try {
-    const response = await axiosClient.get("/submitted_content/download", {
-      params: { id: participantId, "current_folder[name]": folder, download: fileName },
-      responseType: "blob",
+    return await downloadUpload({
+      source: "submission",
+      id: participantId,
+      "current_folder[name]": folder,
+      download: fileName,
     });
-    return response.data;
   } catch (error) {
     throw toError(error);
   }
 };
 
 /** Hands a downloaded file to the browser to save under `fileName`. */
-const saveBlobToDisk = (blob: Blob, fileName: string): void => {
+export const saveBlobToDisk = (blob: Blob, fileName: string): void => {
   const objectUrl = window.URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = objectUrl;
@@ -219,24 +269,19 @@ export const saveFileToDisk = async (
   saveBlobToDisk(blob, fileName);
 };
 
-/**
- * GET /assignments/:assignmentId/student_review/:mappingId/download
- *
- * The reviewer's download of one of the reviewee team's files. Same parameters as
- * {@link downloadFile}, but keyed by the review mapping instead of a participant id.
- */
+/** A file of the reviewee team's submission, for the reviewer of this mapping. */
 export const downloadReviewFile = async (
-  assignmentId: number | string,
   mappingId: number | string,
   fileName: string,
   folder = "/"
 ): Promise<Blob> => {
   try {
-    const response = await axiosClient.get(
-      `/assignments/${assignmentId}/student_review/${mappingId}/download`,
-      { params: { "current_folder[name]": folder, download: fileName }, responseType: "blob" }
-    );
-    return response.data;
+    return await downloadUpload({
+      source: "reviewed_submission",
+      map_id: mappingId,
+      "current_folder[name]": folder,
+      download: fileName,
+    });
   } catch (error) {
     throw toError(error);
   }
@@ -244,12 +289,11 @@ export const downloadReviewFile = async (
 
 /** Triggers a browser save of a file fetched through {@link downloadReviewFile}. */
 export const saveReviewFileToDisk = async (
-  assignmentId: number | string,
   mappingId: number | string,
   fileName: string,
   folder = "/"
 ): Promise<void> => {
-  const blob = await downloadReviewFile(assignmentId, mappingId, fileName, folder);
+  const blob = await downloadReviewFile(mappingId, fileName, folder);
   saveBlobToDisk(blob, fileName);
 };
 

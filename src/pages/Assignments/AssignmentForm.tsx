@@ -843,6 +843,10 @@ const AssignmentForm: React.FC<AssignmentFormProps> = ({
                       }
                     />
                   </div>
+                  <small className="text-muted">
+                    Limits the grade an instructor can give a review in this assignment. Defaults to
+                    the rubric's item range.
+                  </small>
                 </div>
               </Tab>
 

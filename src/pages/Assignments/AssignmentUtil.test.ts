@@ -1,5 +1,9 @@
 import { describe, it, expect } from "vitest";
-import { transformAssignmentResponse, transformAssignmentRequest } from "./AssignmentUtil";
+import {
+  transformAssignmentResponse,
+  transformAssignmentRequest,
+  validationSchema,
+} from "./AssignmentUtil";
 
 // ──────────────────────────────────────────────────────────────────────────────
 // Helpers
@@ -30,6 +34,40 @@ describe("transformAssignmentResponse", () => {
   // --------------------------------------------------------------------------
   // has_max_review_limit derived from set_allowed_number_of_reviews_per_reviewer
   // --------------------------------------------------------------------------
+  describe("max outstanding reviews", () => {
+    // An assignment with no saved outstanding-review limit loads as 2, with the checkbox ticked.
+    it("defaults to 2 and is on when nothing is saved", () => {
+      const result = transformAssignmentResponse(makeAssignment());
+      expect(result.max_outstanding_reviews).toBe(2);
+      expect(result.has_max_outstanding_reviews).toBe(true);
+    });
+
+    // 0 means "no limit": it loads with the checkbox clear, and unticking it saves 0 again.
+    it("is off when saved as 0, and saves 0 when switched off", () => {
+      const loaded = transformAssignmentResponse(makeAssignment({ max_outstanding_reviews: 0 }));
+      expect(loaded.has_max_outstanding_reviews).toBe(false);
+      const request = transformAssignmentRequest({ ...loaded, has_max_outstanding_reviews: false });
+      expect(JSON.parse(request).assignment.max_outstanding_reviews).toBe(0);
+    });
+  });
+
+  describe("review limit default", () => {
+    // An assignment with no saved allowed-reviews limit shows 3 in the form.
+    it("offers 3 when no limit has been saved", () => {
+      const result = transformAssignmentResponse(makeAssignment());
+      expect(result.set_allowed_number_of_reviews_per_reviewer).toBe(3);
+    });
+
+    // Unticking the allowed-reviews limit sends null, not the number left in the hidden field.
+    it("saves null (no limit) when the limit is switched off", () => {
+      const request = transformAssignmentRequest({
+        ...transformAssignmentResponse(makeAssignment()),
+        has_max_review_limit: false,
+      });
+      expect(JSON.parse(request).assignment.set_allowed_number_of_reviews_per_reviewer).toBeNull();
+    });
+  });
+
   describe("has_max_review_limit derivation", () => {
     it("is true when set_allowed_number_of_reviews_per_reviewer is a positive integer", () => {
       const result = transformAssignmentResponse(
@@ -377,5 +415,37 @@ describe("transformAssignmentRequest", () => {
       );
       expect(hasDropTopic).toBe(false);
     });
+  });
+});
+
+describe("review limit validation", () => {
+  const validate = (review_strategy: string, has_max_outstanding_reviews = true) =>
+    validationSchema.validateAt("max_outstanding_reviews", {
+      review_strategy,
+      has_max_outstanding_reviews,
+      max_outstanding_reviews: 0,
+    });
+
+  // The outstanding-review limit of 0 is an error only when the field is visible (Auto-Selected, ticked).
+  it("rejects 0 only while the limit is checked and shown", async () => {
+    await expect(validate("Auto-Selected")).rejects.toThrow("Must be at least 1");
+    await expect(validate("Auto-Selected", false)).resolves.toBe(0);
+    await expect(validate("Instructor-Selected")).resolves.toBe(0);
+  });
+
+  // "Required cannot exceed allowed" applies to Auto-Selected only; other strategies hide both fields.
+  it("ignores the hidden required/allowed limits for other strategies", async () => {
+    const values = (review_strategy: string) => ({
+      name: "A",
+      review_strategy,
+      has_max_review_limit: true,
+      set_allowed_number_of_reviews_per_reviewer: 2,
+      set_required_number_of_reviews_per_reviewer: 3,
+    });
+
+    await expect(validationSchema.validate(values("Auto-Selected"))).rejects.toThrow(
+      "Cannot exceed allowed reviews"
+    );
+    await expect(validationSchema.validate(values("Instructor-Selected"))).resolves.toBeTruthy();
   });
 });
