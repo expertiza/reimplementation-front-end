@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import ViewSubmissions from "../ViewSubmissions";
 import { listAssignmentSubmissions, saveTeamFileToDisk } from "../SubmittedContentUtil";
 import { ITeamSubmission } from "../../../types/SubmittedContent";
@@ -29,6 +30,14 @@ const alphaTeam: ITeamSubmission = {
   folders: [],
 };
 
+// The History links need a router around the page
+const renderPage = () =>
+  render(
+    <MemoryRouter>
+      <ViewSubmissions />
+    </MemoryRouter>
+  );
+
 describe("ViewSubmissions", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -39,7 +48,7 @@ describe("ViewSubmissions", () => {
   test("shows each team's topic, members, files and hyperlinks", async () => {
     mockedList.mockResolvedValueOnce([alphaTeam]);
 
-    render(<ViewSubmissions />);
+    renderPage();
 
     const row = (await screen.findByText("Team Alpha")).closest("tr") as HTMLElement;
     expect(within(row).getByText("E1 - Caching")).toBeInTheDocument();
@@ -57,13 +66,25 @@ describe("ViewSubmissions", () => {
     expect(mockedList).toHaveBeenCalledWith("4");
   });
 
-  // Clicking a file's download icon saves it through the team download endpoint,
+  // Each team row links to that team's History page under the same assignment.
+  test("links each team to its submission history", async () => {
+    mockedList.mockResolvedValueOnce([alphaTeam]);
+
+    renderPage();
+
+    expect(await screen.findByRole("link", { name: "History" })).toHaveAttribute(
+      "href",
+      "/assignments/edit/4/viewsubmissions/12/history"
+    );
+  });
+
+  // Clicking a file's name saves it through the team download endpoint,
   // keyed by assignment and team, from the top folder ("/") like the Your work page does.
   test("downloads a team's file from its top folder", async () => {
     mockedList.mockResolvedValueOnce([alphaTeam]);
     mockedSave.mockResolvedValueOnce(undefined);
 
-    render(<ViewSubmissions />);
+    renderPage();
 
     fireEvent.click(await screen.findByTitle("Download report.pdf"));
 
@@ -75,7 +96,7 @@ describe("ViewSubmissions", () => {
     mockedList.mockResolvedValueOnce([alphaTeam]);
     mockedSave.mockRejectedValueOnce(new Error("File 'report.pdf' does not exist."));
 
-    render(<ViewSubmissions />);
+    renderPage();
 
     fireEvent.click(await screen.findByTitle("Download report.pdf"));
 
@@ -90,7 +111,7 @@ describe("ViewSubmissions", () => {
       { ...alphaTeam, topic: null, members: [], files: [], hyperlinks: [] },
     ]);
 
-    render(<ViewSubmissions />);
+    renderPage();
 
     expect(await screen.findByText("No submission")).toBeInTheDocument();
     expect(screen.getByText("No members")).toBeInTheDocument();
@@ -101,7 +122,7 @@ describe("ViewSubmissions", () => {
   test("says there are no teams yet", async () => {
     mockedList.mockResolvedValueOnce([]);
 
-    render(<ViewSubmissions />);
+    renderPage();
 
     expect(
       await screen.findByText("No teams have been created for this assignment yet.")
@@ -113,7 +134,7 @@ describe("ViewSubmissions", () => {
   test("shows the error when submissions cannot be loaded", async () => {
     mockedList.mockRejectedValueOnce(new Error("You are not allowed to perform this action"));
 
-    render(<ViewSubmissions />);
+    renderPage();
 
     expect(
       await screen.findByText(

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Button, Container, Spinner, Table } from "react-bootstrap";
-import { useLoaderData, useParams } from "react-router-dom";
+import { Link, useLoaderData, useParams } from "react-router-dom";
 import {
   formatFileSize,
   getFileIcon,
@@ -66,6 +66,10 @@ const ViewSubmissions: React.FC = () => {
             <th style={{ width: "15%" }}>Team</th>
             <th style={{ width: "20%" }}>Members</th>
             <th>Submission</th>
+            {/* No visible header, like the old Expertiza; named for screen readers */}
+            <th style={{ width: "10%" }}>
+              <span className="visually-hidden">Actions</span>
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -140,6 +144,11 @@ const ViewSubmissions: React.FC = () => {
                     </tbody>
                   </Table>
                 )}
+              </td>
+              <td>
+                <Link to={`/assignments/edit/${id}/viewsubmissions/${team.id}/history`}>
+                  History
+                </Link>
               </td>
             </tr>
           ))}
