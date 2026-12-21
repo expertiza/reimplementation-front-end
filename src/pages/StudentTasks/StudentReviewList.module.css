@@ -87,7 +87,7 @@
 
 /* Review table — matches Bootstrap BTable striped hover size="sm" table-secondary header */
 .reviewTable {
-  width: 100%;
+  width: auto; /* columns fit their longest content; no white space between them */
   border-collapse: collapse;
   margin-bottom: 2rem;
   font-size: 14px;
@@ -113,6 +113,7 @@
 }
 
 .reviewTable td {
+  white-space: nowrap;
   padding: 0.25rem 0.5rem;
   border-bottom: 1px solid #dee2e6;
   vertical-align: middle;
@@ -148,21 +149,13 @@
   color: #41464b;
 }
 
-/* Request a new review — no border, heading centered over the picker */
+/* Request a new review — no border */
 .requestSection {
   margin-bottom: 2rem;
 }
 
 .requestInner {
   width: 33%;
-}
-
-.requestSection h2 {
-  font-size: 16px;
-  font-weight: 600;
-  color: #333;
-  margin: 0 0 0.6rem;
-  text-align: left;
 }
 
 /* Topic picker dropdown row */
@@ -244,6 +237,14 @@
 .actionLink:hover {
   color: #7a4f1f;
   text-decoration: underline;
+}
+
+/* Earlier review versions: same colour, lighter so Begin / Update stays the main action. */
+.versionLink {
+  composes: actionLink;
+  margin-left: 1rem; /* indented under the review's own action */
+  font-weight: 400;
+  font-style: italic;
 }
 
 /* Back link */

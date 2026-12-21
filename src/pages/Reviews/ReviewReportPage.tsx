@@ -12,6 +12,7 @@ import {
 } from "./reportLayout";
 import { openReviewDetail } from "../../utils/openReviewDetail";
 import axiosClient from "../../utils/axios_client";
+import ReviewFiles from "../Responses/ReviewFiles";
 import "./Reviews.css";
 
 // --------------------------------------------------------------------------
@@ -495,6 +496,8 @@ function buildColumns(
             {r.teamReviewedName} {r.hasConsent && "✔"}
             <br />
             <small>{STATUS_LABELS[r.teamReviewedStatus]}</small>
+            {/* shortcut: one request per row; add file names to the report if it gets slow */}
+            <ReviewFiles key={r.id} mapId={r.id} label="Review files" readOnly />
           </span>
         );
       },
