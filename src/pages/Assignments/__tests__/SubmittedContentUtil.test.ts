@@ -24,7 +24,7 @@ const mockedClient = axiosClient as unknown as {
 };
 
 // A Blob (Binary Large Object) is the browser's container for raw file bytes. The download
-// functions return one for the file's contents, and a failed download's error body is also a Blob.
+// functions return a Blob for the file's contents, and a failed download's error body is also a Blob.
 describe("SubmittedContentUtil", () => {
   beforeEach(() => {
     vi.clearAllMocks();

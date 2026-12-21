@@ -180,12 +180,13 @@ export const removeHyperlink = async (participantId: number, index: number): Pro
 };
 
 /**
- * The query parameters of GET /download. `source` says whose file it is, and each source needs
- * different extra fields:
- * - "submission": a file your own team uploaded as its work; `id` is your participant id.
+ * The query parameters of GET /download. The `source` parameter says whose file it is, and each
+ * source needs different extra fields:
+ * - "submission": a file a team uploaded as its work; `id` is the participant id of a team member.
  * - "reviewed_submission": a file of the team you are reviewing; `map_id` is the review's id.
  * - "attachment": a file the reviewer attached to a review; `map_id` is the review's id.
- * `download` is the file name and `current_folder[name]` the folder inside the team's uploads.
+ * `download` is the file name. For the two submission sources, `current_folder[name]` is the folder
+ * inside the team's uploads.
  * The server decides who may download what.
  */
 export type DownloadParams = Readonly<
@@ -202,8 +203,9 @@ export type DownloadParams = Readonly<
 
 /**
  * Downloads ask axios for the response as a Blob (the file's bytes). If the server answers with an
- * error, its JSON message also arrives as a Blob, which axios cannot read as an object. This reads
- * it back into an object so the screen can show the message. Any other error is left as it was.
+ * error, its JSON message also arrives as a Blob, which axios cannot read as an object.
+ * decodeErrorBody reads that Blob back into an object so the screen can show the message. Any other
+ * error is left as it was.
  */
 const decodeErrorBody = async (error: unknown): Promise<void> => {
   const response = (error as { response?: { data?: unknown } })?.response;
