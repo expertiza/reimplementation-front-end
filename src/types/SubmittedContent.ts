@@ -104,3 +104,23 @@ export interface ITeamSubmission {
   files: ISubmittedFile[];
   folders: ISubmittedFolder[];
 }
+
+/** One row from GET /assignments/:id/submissions/:teamId/history. */
+export interface ISubmissionHistoryRecord {
+  id: number;
+  /** e.g. "Submit File", "Submit Hyperlink", "Remove Hyperlink". */
+  operation: string;
+  record_type: "file" | "hyperlink";
+  /** Username of whoever made the change. */
+  user: string;
+  /** The URL for hyperlinks; just the file name for files. */
+  content: string;
+  created_at: string;
+}
+
+/** GET /assignments/:id/submissions/:teamId/history */
+export interface ISubmissionHistoryResponse {
+  team: { id: number; name: string };
+  /** Oldest first. */
+  records: ISubmissionHistoryRecord[];
+}

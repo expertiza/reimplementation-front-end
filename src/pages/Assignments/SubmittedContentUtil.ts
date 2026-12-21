@@ -3,6 +3,7 @@ import {
   IFolderAction,
   ISubmittedArtifactsResponse,
   IMessageResponse,
+  ISubmissionHistoryResponse,
   ISubmissionRecord,
   ITeamSubmission,
   IValidationResult,
@@ -305,6 +306,25 @@ export const saveTeamFileToDisk = async (
 ): Promise<void> => {
   const blob = await downloadTeamFile(assignmentId, teamId, fileName, folder);
   saveBlobToDisk(blob, fileName);
+};
+
+/**
+ * GET /assignments/:assignmentId/submissions/:teamId/history
+ *
+ * The team's submission records, oldest first, for the History page.
+ */
+export const getSubmissionHistory = async (
+  assignmentId: number | string,
+  teamId: number | string
+): Promise<ISubmissionHistoryResponse> => {
+  try {
+    const response = await axiosClient.get<ISubmissionHistoryResponse>(
+      `/assignments/${assignmentId}/submissions/${teamId}/history`
+    );
+    return response.data;
+  } catch (error) {
+    throw toError(error);
+  }
 };
 
 /**

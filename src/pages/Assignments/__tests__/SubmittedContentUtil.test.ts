@@ -6,6 +6,7 @@ import {
   listSubmittedArtifacts,
   downloadReviewFile,
   downloadTeamFile,
+  getSubmissionHistory,
   listAssignmentSubmissions,
   listReviewSubmittedArtifacts,
   removeHyperlink,
@@ -97,6 +98,18 @@ describe("SubmittedContentUtil", () => {
       responseType: "blob",
     });
     expect(result).toBe(blob);
+  });
+
+  // The History page fetches one team's records through the team's history URL under the
+  // assignment and gets the response back unchanged.
+  test("getSubmissionHistory is keyed by assignment and team", async () => {
+    const history = { team: { id: 12, name: "Team Alpha" }, records: [] };
+    mockedClient.get.mockResolvedValueOnce({ data: history });
+
+    const result = await getSubmissionHistory(4, 12);
+
+    expect(mockedClient.get).toHaveBeenCalledWith("/assignments/4/submissions/12/history");
+    expect(result).toEqual(history);
   });
 
   test("submitFile posts multipart form data with uploaded_file", async () => {
