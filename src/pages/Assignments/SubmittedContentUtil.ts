@@ -4,6 +4,7 @@ import {
   ISubmittedArtifactsResponse,
   IMessageResponse,
   ISubmissionRecord,
+  ITeamSubmission,
   IValidationResult,
 } from "../../types/SubmittedContent";
 
@@ -250,6 +251,59 @@ export const saveReviewFileToDisk = async (
   folder = "/"
 ): Promise<void> => {
   const blob = await downloadReviewFile(assignmentId, mappingId, fileName, folder);
+  saveBlobToDisk(blob, fileName);
+};
+
+/**
+ * GET /assignments/:assignmentId/submissions
+ *
+ * Every team in the assignment with its topic, members and current submission, for the
+ * instructor's View Submissions page.
+ */
+export const listAssignmentSubmissions = async (
+  assignmentId: number | string
+): Promise<ITeamSubmission[]> => {
+  try {
+    const response = await axiosClient.get<ITeamSubmission[]>(
+      `/assignments/${assignmentId}/submissions`
+    );
+    return response.data;
+  } catch (error) {
+    throw toError(error);
+  }
+};
+
+/**
+ * GET /assignments/:assignmentId/submissions/:teamId/download
+ *
+ * The instructor's download of one of a team's files. Same parameters as
+ * {@link downloadFile}, but keyed by the team instead of a participant id.
+ */
+export const downloadTeamFile = async (
+  assignmentId: number | string,
+  teamId: number | string,
+  fileName: string,
+  folder = "/"
+): Promise<Blob> => {
+  try {
+    const response = await axiosClient.get(
+      `/assignments/${assignmentId}/submissions/${teamId}/download`,
+      { params: { "current_folder[name]": folder, download: fileName }, responseType: "blob" }
+    );
+    return response.data;
+  } catch (error) {
+    throw toError(error);
+  }
+};
+
+/** Triggers a browser save of a file fetched through {@link downloadTeamFile}. */
+export const saveTeamFileToDisk = async (
+  assignmentId: number | string,
+  teamId: number | string,
+  fileName: string,
+  folder = "/"
+): Promise<void> => {
+  const blob = await downloadTeamFile(assignmentId, teamId, fileName, folder);
   saveBlobToDisk(blob, fileName);
 };
 

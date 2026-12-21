@@ -5,6 +5,8 @@ import {
   downloadFile,
   listSubmittedArtifacts,
   downloadReviewFile,
+  downloadTeamFile,
+  listAssignmentSubmissions,
   listReviewSubmittedArtifacts,
   removeHyperlink,
   submitFile,
@@ -69,6 +71,32 @@ describe("SubmittedContentUtil", () => {
         params: { "folder[name]": "/docs" },
       }
     );
+  });
+
+  // The View Submissions page lists every team through the assignment's submissions URL
+  // and gets back the array unchanged.
+  test("listAssignmentSubmissions fetches the assignment's submissions", async () => {
+    mockedClient.get.mockResolvedValueOnce({ data: [] });
+
+    const result = await listAssignmentSubmissions(4);
+
+    expect(mockedClient.get).toHaveBeenCalledWith("/assignments/4/submissions");
+    expect(result).toEqual([]);
+  });
+
+  // The staff download calls the team's download URL under the assignment, sends the folder
+  // and file name the backend expects, asks for a blob, and returns that blob unchanged.
+  test("downloadTeamFile is keyed by assignment and team and fetches a blob", async () => {
+    const blob = new Blob(["work"]);
+    mockedClient.get.mockResolvedValueOnce({ data: blob });
+
+    const result = await downloadTeamFile(4, 12, "report.pdf", "/");
+
+    expect(mockedClient.get).toHaveBeenCalledWith("/assignments/4/submissions/12/download", {
+      params: { "current_folder[name]": "/", download: "report.pdf" },
+      responseType: "blob",
+    });
+    expect(result).toBe(blob);
   });
 
   test("submitFile posts multipart form data with uploaded_file", async () => {
