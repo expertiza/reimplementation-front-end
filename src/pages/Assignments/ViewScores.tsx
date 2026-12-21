@@ -1,145 +1,115 @@
-import React, { useMemo, useState } from "react";
-import { Button, Container, Row, Col, Modal } from "react-bootstrap";
-import Table from "../../components/Table/Table";
-import { createColumnHelper } from "@tanstack/react-table";
-import { useLoaderData } from "react-router-dom";
+import { ColumnDef, createColumnHelper } from "@tanstack/react-table";
+import React, { useEffect, useMemo, useState } from "react";
+import { Button, Col, Container, Modal, Row, Spinner } from "react-bootstrap";
 import { BsGraphUp } from "react-icons/bs";
-import {
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
-  ResponsiveContainer,
-} from "recharts";
+import { useLoaderData, useParams } from "react-router-dom";
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import Table from "../../components/Table/Table";
+import useAPI from "../../hooks/useAPI";
 
-interface IScore {
-  id: number;
-  student: string;
-  score: number;
-}
+/** The parts of a `team_scores` entry (GET /grades/:id/view_all_scores) this page reads. */
+type TeamScore = {
+  readonly avg_score_of_our_work: number | null;
+  readonly min_score_of_our_work: number | null;
+  readonly max_score_of_our_work: number | null;
+  readonly team_members: {
+    readonly team_name: string;
+    readonly grade: number | null;
+    readonly comment: string | null;
+    readonly members: readonly { readonly name: string; readonly username: string }[];
+  };
+};
 
-const columnHelper = createColumnHelper<IScore>();
+type ScoreRow = {
+  readonly team: string;
+  readonly members: string;
+  readonly average: number | null;
+  readonly range: string;
+  readonly grade: number | null;
+  readonly comment: string;
+};
+
+const EMPTY = "—";
+
+const toRow = (score: TeamScore): ScoreRow => {
+  const { team_name, members, grade, comment } = score.team_members;
+  const { min_score_of_our_work: min, max_score_of_our_work: max } = score;
+  return {
+    team: team_name,
+    members: members.map((member) => member.name || member.username).join("; "),
+    average: score.avg_score_of_our_work,
+    range: min === null || max === null ? EMPTY : `${min}% – ${max}%`,
+    grade,
+    comment: comment ?? "",
+  };
+};
+
+const columnHelper = createColumnHelper<ScoreRow>();
+
+const columns = [
+  columnHelper.accessor("team", { header: "Team" }),
+  columnHelper.accessor("members", { header: "Members" }),
+  columnHelper.accessor("average", {
+    header: "Average Peer Score",
+    cell: (info) => (info.getValue() === null ? EMPTY : `${info.getValue()}%`),
+  }),
+  columnHelper.accessor("range", { header: "Peer Score Range" }),
+  columnHelper.accessor("grade", {
+    header: "Instructor grade",
+    cell: (info) => info.getValue() ?? EMPTY,
+  }),
+  columnHelper.accessor("comment", { header: "Instructor comment" }),
+] as ColumnDef<ScoreRow>[];
 
 const ViewScores: React.FC = () => {
-  const assignment: any = useLoaderData();
+  const { id } = useParams();
+  const assignment = useLoaderData() as { readonly name?: string };
+  const { data: response, error, isLoading, sendRequest: fetchScores } = useAPI();
   const [showGraph, setShowGraph] = useState(false);
 
-  const scores = useMemo(
-    () => [
-      { id: 1, student: "Team 1", score: 85 },
-      { id: 2, student: "Team 2", score: 90 },
-      { id: 3, student: "Team 3", score: 88 },
-      { id: 4, student: "Team 4", score: 92 },
-      { id: 5, student: "Team 5", score: 87 },
-      { id: 6, student: "Team 6", score: 94 },
-      { id: 7, student: "Team 7", score: 89 },
-      { id: 8, student: "Team 8", score: 91 },
-      { id: 9, student: "Team 9", score: 86 },
-      { id: 10, student: "Team 10", score: 93 },
-      { id: 11, student: "Team 11", score: 90 },
-      { id: 12, student: "Team 12", score: 92 },
-      { id: 13, student: "Team 13", score: 85 },
-      { id: 14, student: "Team 14", score: 88 },
-      { id: 15, student: "Team 15", score: 94 },
-      { id: 16, student: "Team 16", score: 87 },
-      { id: 17, student: "Team 17", score: 89 },
-      { id: 18, student: "Team 18", score: 91 },
-      { id: 19, student: "Team 19", score: 86 },
-      { id: 20, student: "Team 20", score: 93 },
-      // ...other scores
-    ],
-    []
-  );
+  useEffect(() => {
+    fetchScores({ url: `/grades/${id}/view_all_scores` });
+  }, [fetchScores, id]);
 
-  const columns = useMemo(
-    () => [
-      columnHelper.accessor("student", {
-        header: () => "Team",
-        cell: (info) => info.getValue(),
-      }),
-      columnHelper.accessor("score", {
-        header: () => "Score",
-        cell: (info) => info.getValue(),
-      }),
-      columnHelper.display({
-        id: "actions",
-        header: () => "Actions",
-        cell: ({ row }) => (
-          <Button
-            variant="outline-danger"
-            size="sm"
-            onClick={() => console.log(`Action clicked for score ID ${row.original.id}`)}
-          >
-            Action
-          </Button>
-        ),
-      }),
-    ],
-    []
+  const rows = useMemo<ScoreRow[]>(
+    () => ((response?.data?.team_scores ?? []) as TeamScore[]).map(toRow),
+    [response]
   );
-
-  const handleShowGraph = () => setShowGraph(true);
-  const handleCloseGraph = () => setShowGraph(false);
 
   return (
-    <Container className="mt-4">
-      <div
-        style={{
-          color: "#31708f",
-          backgroundColor: "#d9edf7",
-          padding: "10px",
-          borderRadius: "5px",
-          border: "1px solid #bce8f1",
-          marginBottom: "20px",
-        }}
-      >
-        This is a placeholder page and is still in progress.
-      </div>
-      <Row className="mt-md-2 mb-md-2">
+    <Container fluid className="px-md-4">
+      <Row className="mt-2 mb-2">
         <Col className="text-center">
-          <h1>View Scores - {assignment.name}</h1>
+          <h2>View Scores - {assignment.name}</h2>
         </Col>
         <hr />
       </Row>
-      <Row>
-        <Col md={{ span: 1, offset: 11 }}>
-          <Button
-            variant="outline-info"
-            onClick={handleShowGraph}
-            className="d-flex align-items-center"
-          >
-            <span className="me-1">Graph</span> <BsGraphUp />
+      {error && <p className="text-danger">{error}</p>}
+      {isLoading && <Spinner animation="border" role="status" aria-label="Loading scores" />}
+      {!isLoading && !error && response && rows.length === 0 && (
+        <p>No teams are defined for this assignment.</p>
+      )}
+      {rows.length > 0 && (
+        <>
+          <Button variant="outline-info" className="mb-2" onClick={() => setShowGraph(true)}>
+            <BsGraphUp /> View Graph
           </Button>
-        </Col>
-      </Row>
-      <Row>
-        <Col>
-          <Table
-            data={scores}
-            columns={columns}
-            columnVisibility={{
-              id: false,
-            }}
-          />
-        </Col>
-      </Row>
-      <Modal show={showGraph} onHide={handleCloseGraph}>
+          <Table data={rows} columns={columns} />
+        </>
+      )}
+      <Modal show={showGraph} onHide={() => setShowGraph(false)} size="lg">
         <Modal.Header closeButton>
-          <Modal.Title>Score Graph</Modal.Title>
+          <Modal.Title>Average peer score by team</Modal.Title>
         </Modal.Header>
         <Modal.Body>
-          <ResponsiveContainer width="100%" height={300}>
-            <LineChart data={scores} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
+          <ResponsiveContainer width="100%" height={400}>
+            <BarChart data={rows}>
               <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="student" />
-              <YAxis />
+              <XAxis dataKey="team" />
+              <YAxis domain={[0, 100]} unit="%" />
               <Tooltip />
-              <Legend />
-              <Line type="monotone" dataKey="score" stroke="#8884d8" activeDot={{ r: 8 }} />
-            </LineChart>
+              <Bar dataKey="average" name="Average peer score" fill="#8884d8" />
+            </BarChart>
           </ResponsiveContainer>
         </Modal.Body>
       </Modal>

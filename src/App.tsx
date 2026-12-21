@@ -30,13 +30,9 @@ import Institutions, { loadInstitutions } from "./pages/Institutions/Institution
 import Participants from "./pages/Participants/Participant";
 import ParticipantEditor from "./pages/Participants/ParticipantEditor";
 import ParticipantAddEditor from "./pages/Participants/ParticipantAddEditor";
-import ParticipantAuthorizationEditor from "./pages/Participants/ParticipantAuthorizationEditor";
 import ParticipantsAPI from "./pages/Participants/ParticipantsAPI";
 import ParticipantsDemo from "./pages/Participants/ParticipantsDemo";
-import {
-  loadParticipantAuthorization,
-  loadParticipantDataRolesAndInstitutions,
-} from "./pages/Participants/participantUtil";
+import { loadParticipantDataRolesAndInstitutions } from "./pages/Participants/participantUtil";
 import EditProfile from "./pages/Profile/Edit";
 import Reviews from "./pages/Reviews/reviews";
 import ReviewTableau from "./pages/ReviewTableau/ReviewTableau";
@@ -46,6 +42,7 @@ import TA from "./pages/TA/TA";
 import TAEditor from "./pages/TA/TAEditor";
 import { loadTAs } from "./pages/TA/TAUtil";
 import Users from "./pages/Users/User";
+import Impersonate from "./pages/Impersonate/Impersonate";
 import UserEditor from "./pages/Users/UserEditor";
 import { loadUserDataRolesAndInstitutions } from "./pages/Users/userUtil";
 import TeamPeerGrades from "./pages/ViewTeamGrades/TeamPeerGrades";
@@ -189,6 +186,10 @@ function App() {
           element: <ProtectedRoute element={<TeammateReview />} />,
         },
         {
+          path: "impersonate",
+          element: <ProtectedRoute element={<Impersonate />} leastPrivilegeRole={ROLE.TA} />,
+        },
+        {
           path: "users",
           element: <ProtectedRoute element={<Users />} leastPrivilegeRole={ROLE.TA} />,
           children: [
@@ -219,11 +220,6 @@ function App() {
               element: <ParticipantEditor mode="create" type="student_tasks" />,
               loader: loadParticipantDataRolesAndInstitutions,
             },
-            {
-              path: "edit/:id",
-              element: <ParticipantAuthorizationEditor />,
-              loader: loadParticipantAuthorization,
-            },
           ],
         },
 
@@ -240,12 +236,13 @@ function App() {
               path: "new",
               element: <ParticipantAddEditor />,
             },
-            {
-              path: "edit/:id",
-              element: <ParticipantAuthorizationEditor />,
-              loader: loadParticipantAuthorization,
-            },
           ],
+        },
+
+        {
+          path: "courses/:courseId/participants",
+          element: <Participants type="courses" id={1} />,
+          children: [{ path: "new", element: <ParticipantAddEditor /> }],
         },
 
         {
@@ -255,11 +252,6 @@ function App() {
             {
               path: "new",
               element: <ParticipantAddEditor />,
-            },
-            {
-              path: "edit/:id",
-              element: <ParticipantAuthorizationEditor />,
-              loader: loadParticipantAuthorization,
             },
           ],
         },
@@ -272,11 +264,6 @@ function App() {
               path: "new",
               element: <ParticipantEditor mode="create" type="courses" />,
               loader: loadParticipantDataRolesAndInstitutions,
-            },
-            {
-              path: "edit/:id",
-              element: <ParticipantAuthorizationEditor />,
-              loader: loadParticipantAuthorization,
             },
           ],
         },

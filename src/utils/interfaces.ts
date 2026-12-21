@@ -54,6 +54,13 @@ export interface IParticipantResponse {
   email: string;
   email_on_review: boolean;
   email_on_submission: boolean;
+  can_submit?: boolean;
+  can_review?: boolean;
+  can_take_quiz?: boolean;
+  can_mentor?: boolean;
+  handle?: string;
+  authorization?: string;
+  userId?: number;
   role: { id: number; name: string };
   parent: { id: number | null; name: string | null };
   institution: { id: number | null; name: string | null };
