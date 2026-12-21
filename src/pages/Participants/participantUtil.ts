@@ -110,11 +110,18 @@ export const transformAssignmentParticipant = (participant: any): IParticipantRe
   const user = participant.user ?? {};
   return {
     id: participant.id,
+    userId: user.id,
     username: user.username ?? "",
     name: user.name ?? "",
     email: user.email ?? "",
     email_on_review: !!user.email_on_review,
     email_on_submission: !!user.email_on_submission,
+    can_submit: !!participant.can_submit,
+    can_review: !!participant.can_review,
+    can_take_quiz: !!participant.can_take_quiz,
+    can_mentor: !!participant.can_mentor,
+    handle: participant.handle ?? "",
+    authorization: participant.authorization || "participant",
     role: { id: user.role?.id, name: user.role?.name },
     parent: { id: user.parent?.id ?? null, name: user.parent?.username ?? null },
     institution: { id: null, name: null },
@@ -124,29 +131,12 @@ export const transformAssignmentParticipant = (participant: any): IParticipantRe
 // Authorizations accepted by PATCH /participants/:id/:authorization
 export const authorizationOptions: IFormOption[] = [
   { label: "Select an Authorization", value: "" },
+  { label: "Participant", value: "participant" },
   { label: "Reader", value: "reader" },
   { label: "Reviewer", value: "reviewer" },
   { label: "Submitter", value: "submitter" },
   { label: "Mentor", value: "mentor" },
 ];
-
-export interface IParticipantAuthorization {
-  id: number;
-  username: string;
-  name: string;
-  authorization: string;
-}
-
-export async function loadParticipantAuthorization({ params }: any) {
-  const { data } = await axiosClient.get(`/participants/${params.id}`);
-  const participant: IParticipantAuthorization = {
-    id: data.id,
-    username: data.user?.username ?? "",
-    name: data.user?.name ?? "",
-    authorization: data.authorization ?? "",
-  };
-  return participant;
-}
 
 export async function loadParticipantDataRolesAndInstitutions({ params }: any) {
   let participantData = {};
