@@ -38,6 +38,13 @@ const renderPage = () =>
     </MemoryRouter>
   );
 
+// Team ids in the order the rows are shown, read from each row's History link
+// (the files' nested table has rows too, so counting table rows would not work)
+const teamIdOrder = () =>
+  screen
+    .getAllByRole("link", { name: "History" })
+    .map((link) => link.getAttribute("href")?.match(/viewsubmissions\/(\d+)\/history/)?.[1]);
+
 describe("ViewSubmissions", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -116,6 +123,53 @@ describe("ViewSubmissions", () => {
     expect(await screen.findByText("No submission")).toBeInTheDocument();
     expect(screen.getByText("No members")).toBeInTheDocument();
     expect(screen.queryByRole("columnheader", { name: "Topic" })).not.toBeInTheDocument();
+  });
+
+  // Like the old page, rows start sorted by topic, then team name in natural order
+  // ("Team 8" before "Team 16"), whatever order the server sent them in.
+  test("starts sorted by topic, then team name", async () => {
+    mockedList.mockResolvedValueOnce([
+      { ...alphaTeam, id: 16, name: "Team 16", topic: null },
+      { ...alphaTeam, id: 8, name: "Team 8", topic: null },
+      { ...alphaTeam, id: 3, name: "Team 3", topic: { id: 9, identifier: "E2", name: "Zebra" } },
+    ]);
+
+    renderPage();
+
+    await screen.findByText("Team 8");
+    expect(teamIdOrder()).toEqual(["8", "16", "3"]);
+  });
+
+  // Clicking a sortable header (Team) re-sorts the rows by it, and clicking again reverses them.
+  test("sorts by a column when its header is clicked", async () => {
+    mockedList.mockResolvedValueOnce([
+      { ...alphaTeam, id: 1, name: "Team A", topic: { id: 1, identifier: "E1", name: "B" } },
+      { ...alphaTeam, id: 2, name: "Team B", topic: { id: 2, identifier: "E1", name: "A" } },
+    ]);
+
+    renderPage();
+
+    await screen.findByText("Team A");
+    // The header shows an arrow (🔼/🔽) after the first click
+    const teamHeader = /^Team( 🔼| 🔽)?$/;
+    // Starts in topic order: "E1 - A" (Team B, id 2) before "E1 - B" (Team A, id 1)
+    expect(teamIdOrder()).toEqual(["2", "1"]);
+
+    fireEvent.click(screen.getByText(teamHeader));
+    expect(teamIdOrder()).toEqual(["1", "2"]);
+
+    fireEvent.click(screen.getByText(teamHeader));
+    expect(teamIdOrder()).toEqual(["2", "1"]);
+  });
+
+  // The Submission column holds links and files, so clicking its header does not sort.
+  test("does not sort by the Submission column", async () => {
+    mockedList.mockResolvedValueOnce([alphaTeam]);
+
+    renderPage();
+
+    fireEvent.click(await screen.findByText("Submission"));
+    expect(screen.getByText("Submission").textContent).toBe("Submission");
   });
 
   // An assignment without teams shows a message instead of an empty table.
