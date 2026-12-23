@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Button, Container, Spinner, Table as BTable } from "react-bootstrap";
+import { Button, Container, Spinner } from "react-bootstrap";
 import { Link, useLoaderData, useParams } from "react-router-dom";
 import { createColumnHelper } from "@tanstack/react-table";
 import Table from "../../components/Table/Table";
@@ -127,8 +127,8 @@ const ViewSubmissions: React.FC = () => {
             </ul>
           ),
       }),
-      // The files in the team's top folder with size and date; clicking a name downloads it.
-      // Not sortable.
+      // The files in the team's top folder, each with its size and date in brackets;
+      // clicking a name downloads it. Not sortable.
       columnHelper.display({
         id: "files",
         header: "Files",
@@ -137,34 +137,24 @@ const ViewSubmissions: React.FC = () => {
           const team = row.original;
           if (team.files.length === 0) return <span className="text-muted">No files</span>;
           return (
-            <BTable bordered size="sm" className="mb-0">
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th style={{ width: "15%" }}>Size</th>
-                  <th style={{ width: "30%" }}>Last modified</th>
-                </tr>
-              </thead>
-              <tbody>
-                {team.files.map((file) => (
-                  <tr key={file.name}>
-                    <td className="text-break">
-                      {getFileIcon(file.name)}{" "}
-                      <Button
-                        variant="link"
-                        className="p-0 align-baseline text-start text-break"
-                        title={`Download ${file.name}`}
-                        onClick={() => handleDownload(team, file)}
-                      >
-                        {file.name}
-                      </Button>
-                    </td>
-                    <td>{formatFileSize(file.size)}</td>
-                    <td>{new Date(file.modified_at).toLocaleString()}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </BTable>
+            <ul className="list-unstyled mb-0">
+              {team.files.map((file) => (
+                <li key={file.name} className="text-break">
+                  {getFileIcon(file.name)}{" "}
+                  <Button
+                    variant="link"
+                    className="p-0 align-baseline text-start text-break"
+                    title={`Download ${file.name}`}
+                    onClick={() => handleDownload(team, file)}
+                  >
+                    {file.name}
+                  </Button>{" "}
+                  <span className="text-muted">
+                    ({formatFileSize(file.size)}, {new Date(file.modified_at).toLocaleString()})
+                  </span>
+                </li>
+              ))}
+            </ul>
           );
         },
       }),

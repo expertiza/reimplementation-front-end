@@ -60,9 +60,9 @@ describe("ViewSubmissions", () => {
     const row = (await screen.findByText("Team Alpha")).closest("tr") as HTMLElement;
     expect(within(row).getByText("E1 - Caching")).toBeInTheDocument();
     expect(within(row).getByText("Student Two")).toBeInTheDocument();
-    // The file is listed in the Files column with its size
+    // The file is listed in the Files column with its size and date in brackets
     expect(within(row).getByText(/report\.pdf/)).toBeInTheDocument();
-    expect(within(row).getByText("2 KB")).toBeInTheDocument();
+    expect(within(row).getByText(/^\(2 KB, .+\)$/)).toBeInTheDocument();
     expect(within(row).getByRole("link", { name: "https://github.com/team/repo" })).toHaveAttribute(
       "href",
       "https://github.com/team/repo"
