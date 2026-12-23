@@ -277,8 +277,7 @@ export const listAssignmentSubmissions = async (
 /**
  * GET /assignments/:assignmentId/submissions/:teamId/download
  *
- * The instructor's download of one of a team's files. Same parameters as
- * {@link downloadFile}, but keyed by the team instead of a participant id.
+ * The instructor's download of one of a team's files, sent as `folder` and `file`.
  */
 export const downloadTeamFile = async (
   assignmentId: number | string,
@@ -289,7 +288,7 @@ export const downloadTeamFile = async (
   try {
     const response = await axiosClient.get(
       `/assignments/${assignmentId}/submissions/${teamId}/download`,
-      { params: { "current_folder[name]": folder, download: fileName }, responseType: "blob" }
+      { params: { folder, file: fileName }, responseType: "blob" }
     );
     return response.data;
   } catch (error) {

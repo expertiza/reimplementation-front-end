@@ -94,7 +94,7 @@ describe("SubmittedContentUtil", () => {
     const result = await downloadTeamFile(4, 12, "report.pdf", "/");
 
     expect(mockedClient.get).toHaveBeenCalledWith("/assignments/4/submissions/12/download", {
-      params: { "current_folder[name]": "/", download: "report.pdf" },
+      params: { folder: "/", file: "report.pdf" },
       responseType: "blob",
     });
     expect(result).toBe(blob);
