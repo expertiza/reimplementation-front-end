@@ -71,7 +71,7 @@ const SubmissionHistory: React.FC = () => {
     <Container className="mt-4">
       <Link to={`/assignments/edit/${id}/viewsubmissions`}>Back to submissions</Link>
       <h1
-        className={`text-dark mt-2 ${history ? "mb-1" : "mb-4"}`}
+        className={`text-dark ps-0 mt-2 ${history ? "mb-1" : "mb-4"}`}
         style={{ fontSize: "2rem", fontWeight: "600" }}
       >
         Submission History{history ? ` - ${history.team.name}` : ""}

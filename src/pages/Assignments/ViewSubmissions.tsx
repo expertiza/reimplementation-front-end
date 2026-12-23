@@ -201,7 +201,7 @@ const ViewSubmissions: React.FC = () => {
 
   return (
     <Container className="mt-4">
-      <h1 className="text-dark mb-4" style={{ fontSize: "2rem", fontWeight: "600" }}>
+      <h1 className="text-dark ps-0 mb-4" style={{ fontSize: "2rem", fontWeight: "600" }}>
         View Submissions{assignment?.name ? ` - ${assignment.name}` : ""}
       </h1>
       {downloadError && <p className="text-danger">{downloadError}</p>}
