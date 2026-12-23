@@ -162,14 +162,15 @@ describe("ViewSubmissions", () => {
     expect(teamIdOrder()).toEqual(["2", "1"]);
   });
 
-  // The Submission column holds links and files, so clicking its header does not sort.
-  test("does not sort by the Submission column", async () => {
+  // Members can list several people and Submission holds links and files, so clicking their
+  // headers does not sort (no arrow appears).
+  test.each(["Members", "Submission"])("does not sort by the %s column", async (header) => {
     mockedList.mockResolvedValueOnce([alphaTeam]);
 
     renderPage();
 
-    fireEvent.click(await screen.findByText("Submission"));
-    expect(screen.getByText("Submission").textContent).toBe("Submission");
+    fireEvent.click(await screen.findByText(header));
+    expect(screen.getByText(header).textContent).toBe(header);
   });
 
   // An assignment without teams shows a message instead of an empty table.

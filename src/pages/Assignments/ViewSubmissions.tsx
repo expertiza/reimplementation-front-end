@@ -88,10 +88,11 @@ const ViewSubmissions: React.FC = () => {
         header: "Team",
         meta: { width: "15%" },
       }),
-      // Sorts by the members' names
-      columnHelper.accessor((team) => team.members.map((member) => member.name).join(", "), {
+      // A cell can list several members, so there is no single value to sort by. Not sortable.
+      columnHelper.display({
         id: "members",
         header: "Members",
+        enableSorting: false,
         meta: { width: "20%" },
         cell: ({ row }) =>
           row.original.members.length === 0 ? (
