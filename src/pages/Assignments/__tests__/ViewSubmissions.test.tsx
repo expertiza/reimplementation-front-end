@@ -60,7 +60,7 @@ describe("ViewSubmissions", () => {
     const row = (await screen.findByText("Team Alpha")).closest("tr") as HTMLElement;
     expect(within(row).getByText("E1 - Caching")).toBeInTheDocument();
     expect(within(row).getByText("Student Two")).toBeInTheDocument();
-    // The file is listed in the Submission column with its size
+    // The file is listed in the Files column with its size
     expect(within(row).getByText(/report\.pdf/)).toBeInTheDocument();
     expect(within(row).getByText("2 KB")).toBeInTheDocument();
     expect(within(row).getByRole("link", { name: "https://github.com/team/repo" })).toHaveAttribute(
@@ -112,7 +112,7 @@ describe("ViewSubmissions", () => {
   });
 
   // When no team holds a topic the Topic column is left out entirely,
-  // and a team with nothing submitted shows "No submission" instead of an empty Submission cell.
+  // and a team with nothing submitted shows "No hyperlinks" and "No files" instead of empty cells.
   test("hides the Topic column without topics and shows empty states", async () => {
     mockedList.mockResolvedValueOnce([
       { ...alphaTeam, topic: null, members: [], files: [], hyperlinks: [] },
@@ -120,7 +120,8 @@ describe("ViewSubmissions", () => {
 
     renderPage();
 
-    expect(await screen.findByText("No submission")).toBeInTheDocument();
+    expect(await screen.findByText("No hyperlinks")).toBeInTheDocument();
+    expect(screen.getByText("No files")).toBeInTheDocument();
     expect(screen.getByText("No members")).toBeInTheDocument();
     expect(screen.queryByRole("columnheader", { name: "Topic" })).not.toBeInTheDocument();
   });
@@ -162,16 +163,19 @@ describe("ViewSubmissions", () => {
     expect(teamIdOrder()).toEqual(["2", "1"]);
   });
 
-  // Members can list several people and Submission holds links and files, so clicking their
-  // headers does not sort (no arrow appears).
-  test.each(["Members", "Submission"])("does not sort by the %s column", async (header) => {
-    mockedList.mockResolvedValueOnce([alphaTeam]);
+  // Members, Hyperlinks and Files can hold several entries per cell, so clicking their headers
+  // does not sort (no arrow appears).
+  test.each(["Members", "Hyperlinks", "Files"])(
+    "does not sort by the %s column",
+    async (header) => {
+      mockedList.mockResolvedValueOnce([alphaTeam]);
 
-    renderPage();
+      renderPage();
 
-    fireEvent.click(await screen.findByText(header));
-    expect(screen.getByText(header).textContent).toBe(header);
-  });
+      fireEvent.click(await screen.findByText(header));
+      expect(screen.getByText(header).textContent).toBe(header);
+    }
+  );
 
   // An assignment without teams shows a message instead of an empty table.
   test("says there are no teams yet", async () => {

@@ -23,8 +23,7 @@ const compareText = (a: string, b: string) =>
 
 /**
  * Every team's submission for one assignment (Etc tab → View submissions), like
- * list_submissions in the old Expertiza: topic, team, members, and a Submission column with
- * the team's hyperlinks and files.
+ * list_submissions in the old Expertiza: topic, team, members, hyperlinks and files.
  * Files are the ones in each team's top folder right now, downloadable by staff.
  */
 const ViewSubmissions: React.FC = () => {
@@ -81,19 +80,19 @@ const ViewSubmissions: React.FC = () => {
       columnHelper.accessor(topicLabel, {
         id: "topic",
         header: "Topic",
-        meta: { width: "15%" },
+        meta: { width: "12%" },
         cell: (info) => info.getValue() || <span className="text-muted">No topic</span>,
       }),
       columnHelper.accessor("name", {
         header: "Team",
-        meta: { width: "15%" },
+        meta: { width: "12%" },
       }),
       // A cell can list several members, so there is no single value to sort by. Not sortable.
       columnHelper.display({
         id: "members",
         header: "Members",
         enableSorting: false,
-        meta: { width: "20%" },
+        meta: { width: "16%" },
         cell: ({ row }) =>
           row.original.members.length === 0 ? (
             <span className="text-muted">No members</span>
@@ -107,61 +106,65 @@ const ViewSubmissions: React.FC = () => {
             </ul>
           ),
       }),
-      // One Submission column (the old Expertiza called it Links): hyperlinks, then the files
-      // table. Not sortable.
+      // The team's submitted URLs, opened in a new tab. Not sortable.
       columnHelper.display({
-        id: "submission",
-        header: "Submission",
+        id: "hyperlinks",
+        header: "Hyperlinks",
+        enableSorting: false,
+        meta: { width: "18%" },
+        cell: ({ row }) =>
+          row.original.hyperlinks.length === 0 ? (
+            <span className="text-muted">No hyperlinks</span>
+          ) : (
+            <ul className="list-unstyled mb-0">
+              {row.original.hyperlinks.map((url) => (
+                <li key={url} className="text-break">
+                  <a href={url} target="_blank" rel="noopener noreferrer">
+                    {url}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          ),
+      }),
+      // The files in the team's top folder with size and date; clicking a name downloads it.
+      // Not sortable.
+      columnHelper.display({
+        id: "files",
+        header: "Files",
         enableSorting: false,
         cell: ({ row }) => {
           const team = row.original;
-          if (team.hyperlinks.length === 0 && team.files.length === 0) {
-            return <span className="text-muted">No submission</span>;
-          }
+          if (team.files.length === 0) return <span className="text-muted">No files</span>;
           return (
-            <>
-              {team.hyperlinks.length > 0 && (
-                <ul className="list-unstyled mb-2">
-                  {team.hyperlinks.map((url) => (
-                    <li key={url} className="text-break">
-                      <a href={url} target="_blank" rel="noopener noreferrer">
-                        {url}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {team.files.length > 0 && (
-                <BTable bordered size="sm" className="mb-0">
-                  <thead>
-                    <tr>
-                      <th>Name</th>
-                      <th style={{ width: "15%" }}>Size</th>
-                      <th style={{ width: "30%" }}>Last modified</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {team.files.map((file) => (
-                      <tr key={file.name}>
-                        <td className="text-break">
-                          {getFileIcon(file.name)}{" "}
-                          <Button
-                            variant="link"
-                            className="p-0 align-baseline text-start text-break"
-                            title={`Download ${file.name}`}
-                            onClick={() => handleDownload(team, file)}
-                          >
-                            {file.name}
-                          </Button>
-                        </td>
-                        <td>{formatFileSize(file.size)}</td>
-                        <td>{new Date(file.modified_at).toLocaleString()}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </BTable>
-              )}
-            </>
+            <BTable bordered size="sm" className="mb-0">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th style={{ width: "15%" }}>Size</th>
+                  <th style={{ width: "30%" }}>Last modified</th>
+                </tr>
+              </thead>
+              <tbody>
+                {team.files.map((file) => (
+                  <tr key={file.name}>
+                    <td className="text-break">
+                      {getFileIcon(file.name)}{" "}
+                      <Button
+                        variant="link"
+                        className="p-0 align-baseline text-start text-break"
+                        title={`Download ${file.name}`}
+                        onClick={() => handleDownload(team, file)}
+                      >
+                        {file.name}
+                      </Button>
+                    </td>
+                    <td>{formatFileSize(file.size)}</td>
+                    <td>{new Date(file.modified_at).toLocaleString()}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </BTable>
           );
         },
       }),
@@ -170,7 +173,7 @@ const ViewSubmissions: React.FC = () => {
         id: "history",
         header: () => <span className="visually-hidden">Actions</span>,
         enableSorting: false,
-        meta: { width: "10%" },
+        meta: { width: "8%" },
         cell: ({ row }) => (
           <Link to={`/assignments/edit/${id}/viewsubmissions/${row.original.id}/history`}>
             History
