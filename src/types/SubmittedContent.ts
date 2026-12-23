@@ -78,3 +78,49 @@ export interface ISubmittedContentProps {
   /** Overrides the participant id resolved from the route, mainly for tests. */
   participantId?: number;
 }
+
+/** A team member inside `members` of the assignment submissions response. */
+export interface ISubmissionMember {
+  username: string;
+  name: string;
+}
+
+/** The topic a team holds, inside the assignment submissions response. */
+export interface ISubmissionTopic {
+  id: number;
+  identifier: string | null;
+  name: string;
+}
+
+/** One team's row from GET /assignments/:id/submissions. */
+export interface ITeamSubmission {
+  id: number;
+  name: string;
+  /** null when the team holds no topic (or is only waitlisted for one). */
+  topic: ISubmissionTopic | null;
+  members: ISubmissionMember[];
+  hyperlinks: string[];
+  /** What is in the team's top folder right now, same shape as list_submitted_artifacts. */
+  files: ISubmittedFile[];
+  folders: ISubmittedFolder[];
+}
+
+/** One row from GET /assignments/:id/submissions/:teamId/history. */
+export interface ISubmissionHistoryRecord {
+  id: number;
+  /** e.g. "Submit File", "Submit Hyperlink", "Remove Hyperlink". */
+  operation: string;
+  record_type: "file" | "hyperlink";
+  /** Username of whoever made the change. */
+  user: string;
+  /** The URL for hyperlinks; just the file name for files. */
+  content: string;
+  created_at: string;
+}
+
+/** GET /assignments/:id/submissions/:teamId/history */
+export interface ISubmissionHistoryResponse {
+  team: { id: number; name: string };
+  /** Oldest first. */
+  records: ISubmissionHistoryRecord[];
+}

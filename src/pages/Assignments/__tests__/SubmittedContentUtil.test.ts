@@ -5,6 +5,9 @@ import {
   downloadFile,
   listSubmittedArtifacts,
   downloadReviewFile,
+  downloadTeamFile,
+  getSubmissionHistory,
+  listAssignmentSubmissions,
   listReviewSubmittedArtifacts,
   removeHyperlink,
   submitFile,
@@ -69,6 +72,44 @@ describe("SubmittedContentUtil", () => {
         params: { "folder[name]": "/docs" },
       }
     );
+  });
+
+  // The View Submissions page lists every team through the assignment's submissions URL
+  // and gets back the array unchanged.
+  test("listAssignmentSubmissions fetches the assignment's submissions", async () => {
+    mockedClient.get.mockResolvedValueOnce({ data: [] });
+
+    const result = await listAssignmentSubmissions(4);
+
+    expect(mockedClient.get).toHaveBeenCalledWith("/assignments/4/submissions");
+    expect(result).toEqual([]);
+  });
+
+  // The staff download calls the team's download URL under the assignment, sends the folder
+  // and file name the backend expects, asks for a blob, and returns that blob unchanged.
+  test("downloadTeamFile is keyed by assignment and team and fetches a blob", async () => {
+    const blob = new Blob(["work"]);
+    mockedClient.get.mockResolvedValueOnce({ data: blob });
+
+    const result = await downloadTeamFile(4, 12, "report.pdf", "/");
+
+    expect(mockedClient.get).toHaveBeenCalledWith("/assignments/4/submissions/12/download", {
+      params: { folder: "/", file: "report.pdf" },
+      responseType: "blob",
+    });
+    expect(result).toBe(blob);
+  });
+
+  // The History page fetches one team's records through the team's history URL under the
+  // assignment and gets the response back unchanged.
+  test("getSubmissionHistory is keyed by assignment and team", async () => {
+    const history = { team: { id: 12, name: "Team Alpha" }, records: [] };
+    mockedClient.get.mockResolvedValueOnce({ data: history });
+
+    const result = await getSubmissionHistory(4, 12);
+
+    expect(mockedClient.get).toHaveBeenCalledWith("/assignments/4/submissions/12/history");
+    expect(result).toEqual(history);
   });
 
   test("submitFile posts multipart form data with uploaded_file", async () => {

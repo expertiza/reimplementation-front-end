@@ -1,0 +1,113 @@
+import { render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import SubmissionHistory from "../SubmissionHistory";
+import { getSubmissionHistory } from "../SubmittedContentUtil";
+
+vi.mock("../SubmittedContentUtil", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../SubmittedContentUtil")>()),
+  getSubmissionHistory: vi.fn(),
+}));
+
+// The page reads the assignment and team ids from the URL
+vi.mock("react-router-dom", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("react-router-dom")>()),
+  useParams: () => ({ id: "4", teamId: "12" }),
+}));
+
+const mockedHistory = getSubmissionHistory as unknown as ReturnType<typeof vi.fn>;
+
+// The Back link needs a router around the page
+const renderPage = () =>
+  render(
+    <MemoryRouter>
+      <SubmissionHistory />
+    </MemoryRouter>
+  );
+
+describe("SubmissionHistory", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  // Happy path: the team name is in the heading with the team ID below it, and each record is
+  // a row with its operation and user. Hyperlink records are real links; file records show just
+  // the file name.
+  test("shows the team's records with hyperlinks as links", async () => {
+    mockedHistory.mockResolvedValueOnce({
+      team: { id: 12, name: "Team Alpha" },
+      records: [
+        {
+          id: 1,
+          operation: "Submit Hyperlink",
+          record_type: "hyperlink",
+          user: "student2",
+          content: "https://github.com/team/repo",
+          created_at: "2026-12-01T10:00:00Z",
+        },
+        {
+          id: 2,
+          operation: "Submit File",
+          record_type: "file",
+          user: "student3",
+          content: "report.pdf",
+          created_at: "2026-12-02T10:00:00Z",
+        },
+      ],
+    });
+
+    renderPage();
+
+    expect(
+      await screen.findByRole("heading", { name: "Submission History - Team Alpha" })
+    ).toBeInTheDocument();
+    expect(screen.getByText("Team ID: 12")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "https://github.com/team/repo" })).toHaveAttribute(
+      "href",
+      "https://github.com/team/repo"
+    );
+    expect(screen.getByText("Submit File")).toBeInTheDocument();
+    expect(screen.getByText("student3")).toBeInTheDocument();
+    expect(screen.getByText("report.pdf")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "report.pdf" })).not.toBeInTheDocument();
+    expect(mockedHistory).toHaveBeenCalledWith("4", "12");
+  });
+
+  // The Back link returns to the same assignment's View Submissions page.
+  test("links back to the assignment's submissions", async () => {
+    mockedHistory.mockResolvedValueOnce({ team: { id: 12, name: "Team Alpha" }, records: [] });
+
+    renderPage();
+
+    expect(await screen.findByRole("link", { name: "Back to submissions" })).toHaveAttribute(
+      "href",
+      "/assignments/edit/4/viewsubmissions"
+    );
+  });
+
+  // A team with no records gets a message instead of an empty table.
+  test("says the team has not submitted anything", async () => {
+    mockedHistory.mockResolvedValueOnce({ team: { id: 12, name: "Team Alpha" }, records: [] });
+
+    renderPage();
+
+    expect(
+      await screen.findByText("This team has not submitted anything yet.")
+    ).toBeInTheDocument();
+  });
+
+  // If the history can't be loaded (e.g. a 404 for a team outside the assignment),
+  // the error is shown instead of crashing.
+  test("shows the error when the history cannot be loaded", async () => {
+    mockedHistory.mockRejectedValueOnce(
+      new Error("No team found with that ID for this assignment.")
+    );
+
+    renderPage();
+
+    expect(
+      await screen.findByText(
+        /Could not load the history: No team found with that ID for this assignment\./
+      )
+    ).toBeInTheDocument();
+  });
+});
