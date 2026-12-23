@@ -70,9 +70,14 @@ const SubmissionHistory: React.FC = () => {
   return (
     <Container className="mt-4">
       <Link to={`/assignments/edit/${id}/viewsubmissions`}>Back to submissions</Link>
-      <h1 className="text-dark mt-2 mb-4" style={{ fontSize: "2rem", fontWeight: "600" }}>
+      <h1
+        className={`text-dark mt-2 ${history ? "mb-1" : "mb-4"}`}
+        style={{ fontSize: "2rem", fontWeight: "600" }}
+      >
         Submission History{history ? ` - ${history.team.name}` : ""}
       </h1>
+      {/* Team ID under the title, since team names can repeat across assignments */}
+      {history && <p className="text-muted mb-4">Team ID: {history.team.id}</p>}
       {renderBody()}
     </Container>
   );

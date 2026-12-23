@@ -29,8 +29,9 @@ describe("SubmissionHistory", () => {
     vi.clearAllMocks();
   });
 
-  // Happy path: the team name is in the heading and each record is a row with its operation
-  // and user. Hyperlink records are real links; file records show just the file name.
+  // Happy path: the team name is in the heading with the team ID below it, and each record is
+  // a row with its operation and user. Hyperlink records are real links; file records show just
+  // the file name.
   test("shows the team's records with hyperlinks as links", async () => {
     mockedHistory.mockResolvedValueOnce({
       team: { id: 12, name: "Team Alpha" },
@@ -59,6 +60,7 @@ describe("SubmissionHistory", () => {
     expect(
       await screen.findByRole("heading", { name: "Submission History - Team Alpha" })
     ).toBeInTheDocument();
+    expect(screen.getByText("Team ID: 12")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "https://github.com/team/repo" })).toHaveAttribute(
       "href",
       "https://github.com/team/repo"
