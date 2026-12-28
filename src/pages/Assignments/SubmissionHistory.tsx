@@ -16,8 +16,9 @@ const SubmissionHistory: React.FC = () => {
 
   useEffect(() => {
     if (!id || !teamId) return;
-    // The page stays mounted when only the ids in the URL change, so drop the previous
-    // team's records and errors before loading
+    // Clear the previous team's records and errors first. Going from one team's History URL
+    // to another's reuses this component, keeping its state, so without this the old records
+    // would show until the new ones load and an old error would never clear.
     setHistory(null);
     setError(null);
     let cancelled = false;

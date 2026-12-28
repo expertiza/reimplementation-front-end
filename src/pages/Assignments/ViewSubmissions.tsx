@@ -35,8 +35,9 @@ const ViewSubmissions: React.FC = () => {
 
   useEffect(() => {
     if (!id) return;
-    // The page stays mounted when only the id in the URL changes, so drop the previous
-    // assignment's rows and errors before loading
+    // Clear the previous assignment's teams and errors first. Going from one assignment's
+    // View Submissions URL to another's reuses this component, keeping its state, so without
+    // this the old rows would show until the new list loads and an old error would never clear.
     setTeams(null);
     setError(null);
     setDownloadError(null);
