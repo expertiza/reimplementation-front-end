@@ -35,11 +35,9 @@ const ViewSubmissions: React.FC = () => {
 
   useEffect(() => {
     if (!id) return;
-    // Clear the previous assignment's teams and errors first. If the app navigates from one
-    // assignment's View Submissions page straight to another's through React Router (a <Link>,
-    // navigate() or back/forward, so no full reload), this component is reused and keeps its
-    // state, so without this the old rows would show until the new list loads and an old
-    // error would never clear.
+    // Start each load with a clean page. If the app switches straight from one assignment's
+    // submissions to another's without reloading, it keeps this page and its old data, so the
+    // previous teams or error would otherwise stay on screen.
     setTeams(null);
     setError(null);
     setDownloadError(null);
