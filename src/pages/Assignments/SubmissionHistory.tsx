@@ -5,9 +5,9 @@ import { getSubmissionHistory } from "./SubmittedContentUtil";
 import { ISubmissionHistoryResponse } from "../../types/SubmittedContent";
 
 /**
- * One team's submission records, oldest first (View Submissions → History), like the
- * Submission Record page in the old Expertiza. Only uploads and hyperlink changes are
- * recorded, so deleted files still show up here as "Submit File".
+ * One team's submission records, oldest first (View Submissions → History): each file
+ * upload and hyperlink added or removed, with who did it and when. Only uploads and hyperlink
+ * changes are recorded, so deleted files still show up here as "Submit File".
  */
 const SubmissionHistory: React.FC = () => {
   const { id, teamId } = useParams();

@@ -22,8 +22,8 @@ const compareText = (a: string, b: string) =>
   a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" });
 
 /**
- * Every team's submission for one assignment (Etc tab → View submissions), like
- * list_submissions in the old Expertiza: topic, team, members, hyperlinks and files.
+ * Every team's submission for one assignment (Etc tab → View submissions): one row per team
+ * with its topic, members, hyperlinks and files, and a link to its submission history.
  * Files are the ones in each team's top folder right now, downloadable by staff.
  */
 const ViewSubmissions: React.FC = () => {
@@ -159,7 +159,8 @@ const ViewSubmissions: React.FC = () => {
           );
         },
       }),
-      // No visible header, like the old Expertiza; named for screen readers. Not sortable.
+      // The History link speaks for itself, so the header is only for screen readers.
+      // Not sortable.
       columnHelper.display({
         id: "history",
         header: () => <span className="visually-hidden">Actions</span>,
