@@ -70,15 +70,18 @@ const Participants: React.FC<IModel> = () => {
     if (assignmentId) fetchAssignment({ url: `/assignments/${assignmentId}` }).catch(() => {});
   }, [assignmentId, fetchAssignment]);
 
-  // Error alerts: one effect per request, so an earlier failure cannot mask a later one
+  // Error alerts: an effect per action, so an earlier failure cannot mask a later one. The two
+  // loads run together and there is one alert slot, so their messages are shown together.
   const showError = useCallback(
     (message: string | null) => {
       if (message) dispatch(alertActions.showAlert({ variant: "danger", message }));
     },
     [dispatch]
   );
-  useEffect(() => showError(error), [error, showError]);
-  useEffect(() => showError(assignmentError), [assignmentError, showError]);
+  useEffect(
+    () => showError([...new Set([error, assignmentError].filter(Boolean))].join(". ")),
+    [error, assignmentError, showError]
+  );
   useEffect(() => showError(updateError), [updateError, showError]);
   useEffect(() => showError(copyError), [copyError, showError]);
 

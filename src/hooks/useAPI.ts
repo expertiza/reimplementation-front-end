@@ -80,7 +80,8 @@ const useAPI = () => {
 
         if (err.response) {
           console.log(err.response);
-          errorMessage = flattenErrorPayload(err.response.data);
+          // an error with an empty body must still set `error`, or the page shows nothing
+          errorMessage = flattenErrorPayload(err.response.data) || err.message;
           if (err.response.status) setErrorStatus(err.response.status.toString());
         } else if (err.request) {
           console.log("The request was made but no response was received", err);
