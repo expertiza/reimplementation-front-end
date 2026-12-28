@@ -116,8 +116,8 @@ describe("SubmissionHistory", () => {
     ).toBeInTheDocument();
   });
 
-  // Moving straight to another team's page (without a full reload) clears the previous error,
-  // so the new team's history shows once it loads.
+  // Moving straight to another team's page through a link or back/forward (no full reload)
+  // clears the previous error, so the new team's history shows once it loads.
   test("clears a failed load when the team changes", async () => {
     mockedHistory.mockRejectedValueOnce(new Error("Not found"));
     const { rerender } = renderPage();
