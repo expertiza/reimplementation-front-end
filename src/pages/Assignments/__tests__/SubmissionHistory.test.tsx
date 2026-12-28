@@ -116,8 +116,10 @@ describe("SubmissionHistory", () => {
     ).toBeInTheDocument();
   });
 
-  // Switching straight to another team without reloading clears the old error,
-  // and the new team's history shows once it loads.
+  // Going from team 12's history to team 13's (.../viewsubmissions/12/history to
+  // .../viewsubmissions/13/history) inside the app (a link or the browser's Back/Forward, not
+  // typing the URL, which reloads the page) clears team 12's error, and team 13's history
+  // shows once it loads.
   test("clears a failed load when the team changes", async () => {
     mockedHistory.mockRejectedValueOnce(new Error("Not found"));
     const { rerender } = renderPage();

@@ -207,8 +207,9 @@ describe("ViewSubmissions", () => {
     ).toBeInTheDocument();
   });
 
-  // Switching straight to another assignment without reloading clears the old error,
-  // and the new assignment's teams show once they load.
+  // Going from /assignments/edit/4/viewsubmissions to /assignments/edit/5/viewsubmissions
+  // inside the app (a link or the browser's Back/Forward, not typing the URL, which reloads
+  // the page) clears assignment 4's error, and assignment 5's teams show once they load.
   test("clears a failed load when the assignment changes", async () => {
     mockedList.mockRejectedValueOnce(new Error("Not found"));
     const { rerender } = renderPage();
@@ -223,8 +224,9 @@ describe("ViewSubmissions", () => {
     expect(mockedList).toHaveBeenLastCalledWith("5");
   });
 
-  // Switching straight to another assignment without reloading hides the old teams while
-  // the new ones load, so nobody can click an old team's History link or file by mistake.
+  // Going from /assignments/edit/4/viewsubmissions to /assignments/edit/5/viewsubmissions
+  // inside the app (a link or the browser's Back/Forward) hides assignment 4's teams while
+  // assignment 5's load, so nobody can click an old team's History link or file by mistake.
   test("hides the previous assignment's teams while the next one loads", async () => {
     mockedList.mockResolvedValueOnce([alphaTeam]);
     const { rerender } = renderPage();
