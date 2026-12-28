@@ -11,6 +11,7 @@ import ViewDelayedJobs from "./pages/Assignments/ViewDelayedJobs";
 import ViewReports from "./pages/Assignments/ViewReports";
 import ViewScores from "./pages/Assignments/ViewScores";
 import ViewSubmissions from "./pages/Assignments/ViewSubmissions";
+import SubmissionHistory from "./pages/Assignments/SubmissionHistory";
 import SubmittedContent from "./pages/Assignments/SubmittedContent";
 import Login from "./pages/Authentication/Login";
 import Logout from "./pages/Authentication/Logout";
@@ -127,6 +128,10 @@ function App() {
           path: "assignments/edit/:id/viewsubmissions",
           element: <ViewSubmissions />,
           loader: loadAssignment,
+        },
+        {
+          path: "assignments/edit/:id/viewsubmissions/:teamId/history",
+          element: <SubmissionHistory />,
         },
         {
           path: "assignments/edit/:id/viewscores",
