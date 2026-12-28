@@ -16,6 +16,10 @@ const SubmissionHistory: React.FC = () => {
 
   useEffect(() => {
     if (!id || !teamId) return;
+    // The page stays mounted when only the ids in the URL change, so drop the previous
+    // team's records and errors before loading
+    setHistory(null);
+    setError(null);
     let cancelled = false;
     getSubmissionHistory(id, teamId)
       .then((data) => {

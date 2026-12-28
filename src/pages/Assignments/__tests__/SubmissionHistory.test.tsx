@@ -8,25 +8,30 @@ vi.mock("../SubmittedContentUtil", async (importOriginal) => ({
   getSubmissionHistory: vi.fn(),
 }));
 
+// The URL params, changeable so a test can move the page to another team
+const mockParams = vi.hoisted(() => ({ current: { id: "4", teamId: "12" } }));
+
 // The page reads the assignment and team ids from the URL
 vi.mock("react-router-dom", async (importOriginal) => ({
   ...(await importOriginal<typeof import("react-router-dom")>()),
-  useParams: () => ({ id: "4", teamId: "12" }),
+  useParams: () => mockParams.current,
 }));
 
 const mockedHistory = getSubmissionHistory as unknown as ReturnType<typeof vi.fn>;
 
 // The Back link needs a router around the page
-const renderPage = () =>
-  render(
-    <MemoryRouter>
-      <SubmissionHistory />
-    </MemoryRouter>
-  );
+// A new element each call, so rerender() actually renders the page again
+const page = () => (
+  <MemoryRouter>
+    <SubmissionHistory />
+  </MemoryRouter>
+);
+const renderPage = () => render(page());
 
 describe("SubmissionHistory", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockParams.current = { id: "4", teamId: "12" };
   });
 
   // Happy path: the team name is in the heading with the team ID below it, and each record is
@@ -109,5 +114,23 @@ describe("SubmissionHistory", () => {
         /Could not load the history: No team found with that ID for this assignment\./
       )
     ).toBeInTheDocument();
+  });
+
+  // Moving to another team while the page stays mounted clears the old error,
+  // so the new team's history shows once it loads.
+  test("clears a failed load when the team changes", async () => {
+    mockedHistory.mockRejectedValueOnce(new Error("Not found"));
+    const { rerender } = renderPage();
+    expect(await screen.findByText(/Could not load the history: Not found/)).toBeInTheDocument();
+
+    mockedHistory.mockResolvedValueOnce({ team: { id: 13, name: "Team Beta" }, records: [] });
+    mockParams.current = { id: "4", teamId: "13" };
+    rerender(page());
+
+    expect(
+      await screen.findByRole("heading", { name: "Submission History - Team Beta" })
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Could not load the history/)).not.toBeInTheDocument();
+    expect(mockedHistory).toHaveBeenLastCalledWith("4", "13");
   });
 });
