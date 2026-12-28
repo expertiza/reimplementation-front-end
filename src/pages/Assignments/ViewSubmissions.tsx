@@ -67,7 +67,7 @@ const ViewSubmissions: React.FC = () => {
 
   // Initial row order: by topic, and by team name among teams with the same topic.
   // Teams without a topic come first. Clicking on a header sorts the teams based on that
-  // header; a third click on it goes back to this order.
+  // header.
   const sortedTeams = useMemo(
     () =>
       [...(teams ?? [])].sort(
