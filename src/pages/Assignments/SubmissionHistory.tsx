@@ -17,9 +17,10 @@ const SubmissionHistory: React.FC = () => {
   useEffect(() => {
     if (!id || !teamId) return;
     // Clear the previous team's records and errors first. If the app navigates from one
-    // team's History page straight to another's (a link, or back/forward), React Router
-    // reuses this component and keeps its state, so without this the old records would show
-    // until the new ones load and an old error would never clear.
+    // team's History page straight to another's through React Router (a <Link>, navigate()
+    // or back/forward, so no full reload), this component is reused and keeps its state, so
+    // without this the old records would show until the new ones load and an old error would
+    // never clear.
     setHistory(null);
     setError(null);
     let cancelled = false;

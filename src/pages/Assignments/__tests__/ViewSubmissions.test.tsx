@@ -207,8 +207,9 @@ describe("ViewSubmissions", () => {
     ).toBeInTheDocument();
   });
 
-  // Moving straight to another assignment's page through a link or back/forward (no full
-  // reload) clears the previous error, so the new assignment's teams show once they load.
+  // Moving straight to another assignment's page through React Router (a <Link>, navigate()
+  // or back/forward, so no full reload) clears the previous error, so the new assignment's
+  // teams show once they load.
   test("clears a failed load when the assignment changes", async () => {
     mockedList.mockRejectedValueOnce(new Error("Not found"));
     const { rerender } = renderPage();
@@ -223,9 +224,9 @@ describe("ViewSubmissions", () => {
     expect(mockedList).toHaveBeenLastCalledWith("5");
   });
 
-  // Moving straight to another assignment's page through a link or back/forward (no full
-  // reload) hides the previous assignment's teams while the new ones load, so their History
-  // links and downloads can't be used with the new assignment id.
+  // Moving straight to another assignment's page through React Router (a <Link>, navigate()
+  // or back/forward, so no full reload) hides the previous assignment's teams while the new
+  // ones load, so their History links and downloads can't be used with the new assignment id.
   test("hides the previous assignment's teams while the next one loads", async () => {
     mockedList.mockResolvedValueOnce([alphaTeam]);
     const { rerender } = renderPage();
