@@ -43,7 +43,7 @@ const ReviewSubmission: React.FC<ReviewSubmissionProps> = ({ assignmentId, mappi
   const handleDownload = async (file: ISubmittedFile) => {
     setDownloadError(null);
     try {
-      await saveReviewFileToDisk(assignmentId, mappingId, file.name, "/");
+      await saveReviewFileToDisk(mappingId, file.name, "/");
     } catch (err) {
       setDownloadError(err instanceof Error ? err.message : "Failed to download file.");
     }

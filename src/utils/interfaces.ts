@@ -113,6 +113,8 @@ export interface IAssignmentRequest {
   review_rubric_varies_by_topic?: boolean;
   review_rubric_varies_by_role?: boolean;
   has_max_review_limit?: boolean;
+  has_max_outstanding_reviews?: boolean;
+  max_outstanding_reviews?: number;
   set_allowed_number_of_reviews_per_reviewer?: number | null;
   set_required_number_of_reviews_per_reviewer?: number | null;
   is_role_based?: boolean;

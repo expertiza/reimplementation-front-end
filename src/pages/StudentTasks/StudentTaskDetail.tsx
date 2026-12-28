@@ -14,7 +14,7 @@
  *       Row 1: formatted date + time labels
  *       Row 2: visual track line with colored nodes (completed=red filled, current=pulsing,
  *               pending=grey outline)
- *       Row 3: deadline names, linked to /responses/:id for submitted responses
+ *       Row 3: deadline names; submitted responses link to that version of the response (read-only)
  *   - progressPercent drives a CSS linear-gradient on the track line so the red portion
  *     advances to the midpoint of the current stage node.
  *   - Date parsing handles both ISO (YYYY-MM-DD) and legacy dd-mm-yyyy formats from the API.
@@ -28,6 +28,8 @@ import axiosClient from "utils/axios_client";
 /** One entry in the assignment timeline returned by GET /participants/:id/timeline. */
 interface DueDates {
   id: number | null; // response ID if the student submitted one; null for unsubmitted deadlines
+  map_id?: number; // response map of that response; set whenever id is
+  editable?: boolean; // true for the unsubmitted draft still being written
   type: number; // numeric stage type code from the backend
   name: string; // human-readable stage label, e.g. "Submission deadline"
   date: string; // ISO 8601 or legacy dd-mm-yyyy date string
@@ -50,6 +52,7 @@ interface TaskData {
 interface TaskDetailResponse {
   assignment?: string;
   current_stage?: string;
+  require_quiz?: boolean | null; // assignment's "Has quiz?" flag
   participant?: {
     can_submit?: boolean;
     can_review?: boolean;
@@ -62,6 +65,22 @@ interface StateData {
   task: TaskData;
   assignmentId?: number; // participant.parent_id — used to build the "Your feedback" link
 }
+
+/**
+ * Index of the current stage's deadline, or -1. Only an upcoming deadline can be current: a stage
+ * repeats every round, and review entries (which have an id) also contain "review" in their name.
+ */
+export const currentDeadlineIndex = (
+  dueDates: { id: number | null; name: string; date: string }[],
+  stage: string,
+  now: Date
+): number =>
+  dueDates.findIndex(
+    (due) =>
+      due.id == null &&
+      new Date(due.date) > now &&
+      due.name.toLowerCase().includes(stage.toLowerCase())
+  );
 
 const StudentTaskDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -116,17 +135,14 @@ const StudentTaskDetail: React.FC = () => {
   // Permissions from the participant object in the API response
   const canSubmit = apiData?.participant?.can_submit !== false;
   const canReview = apiData?.participant?.can_review !== false;
-  const canTakeQuiz = apiData?.participant?.can_take_quiz === true;
+  // Both the assignment must have a quiz and the participant must be allowed (legacy rule).
+  const canTakeQuiz =
+    apiData?.require_quiz === true && apiData?.participant?.can_take_quiz !== false;
+  const assignmentId = stateData?.assignmentId ?? apiData?.participant?.parent_id;
 
   // Router state has camelCase summary fields; API has snake_case + due_dates
   const assignment = apiData?.assignment || stateData?.task?.assignment || "Unknown Assignment";
   const current_stage = apiData?.current_stage || stateData?.task?.currentStage || "Not Started";
-  // The assignment this participant belongs to, used to build the "Others' work" link.
-  // An AssignmentParticipant's parent_id is its assignment's id. The API response is
-  // preferred; the id passed in router state (from the student task list) is only a
-  // fallback, since router state is lost on refresh or when the page is opened directly.
-  // Undefined until one of them is available, so the link stays hidden until then.
-  const assignmentId = apiData?.participant?.parent_id ?? stateData?.assignmentId;
 
   // Parse timeline entries from the dedicated timeline API response.
   // The backend may return dates in ISO 8601 (YYYY-MM-DDTHH:MM:SSZ) or legacy dd-mm-yyyy HH:MM:SS format.
@@ -144,6 +160,8 @@ const StudentTaskDetail: React.FC = () => {
 
       return {
         id: due.id ?? null,
+        map_id: due.map_id,
+        editable: due.editable,
         type: due.type,
         name: due.name || "Unknown Stage",
         date: safeDateString || new Date().toISOString(),
@@ -156,16 +174,14 @@ const StudentTaskDetail: React.FC = () => {
   /**
    * Determines the visual status of a due-date node for the timeline.
    * Primary path: find the index of the due_date whose name matches current_stage
-   * (e.g. "submission" matches "Submission deadline"). Nodes before it are "completed",
+   * (e.g. "submission" matches the next "Submission deadline"). Nodes before it are "completed",
    * the matching node is "current", nodes after are "pending".
    * Fallback (when no name match): treat the first future due_date as "current" and
    * everything before it as "completed". This handles stages like "In progress" that
    * don't map directly to a due_date name.
    */
   const getStageStatus = (index: number): "completed" | "current" | "pending" => {
-    const currentStageIndex = due_dates.findIndex((due_date) =>
-      due_date.name.toLowerCase().includes(current_stage.toLowerCase())
-    );
+    const currentStageIndex = currentDeadlineIndex(due_dates, current_stage, today);
 
     // Fallback: If "In progress" doesn't strictly string-match "Submission" or "Review"
     if (currentStageIndex === -1) {
@@ -239,9 +255,9 @@ const StudentTaskDetail: React.FC = () => {
               <span className={styles.taskDescription}> (View your work)</span>
             </li>
           )}
-          {canTakeQuiz && (
+          {canTakeQuiz && assignmentId != null && (
             <li className={styles.taskItem}>
-              <Link to="/student_quizzes" className={styles.clickableLink}>
+              <Link to={`/student_quizzes/list/${assignmentId}`} className={styles.clickableLink}>
                 Take quiz
               </Link>
               <span className={styles.taskDescription}>
@@ -390,7 +406,7 @@ const StudentTaskDetail: React.FC = () => {
             {/* Row 3: Target Deadlines / Link Anchors */}
             <div className={styles.timelineDeadlines} style={{ display: "flex", width: "100%" }}>
               {due_dates.map((due_date: DueDates, index: number) => {
-                const isNonClickable = due_date.id === null || due_date.id === undefined;
+                const isNonClickable = due_date.id == null || assignmentId == null;
 
                 // Base shared column block sizing styles
                 const containerStyles: React.CSSProperties = {
@@ -407,7 +423,9 @@ const StudentTaskDetail: React.FC = () => {
                 ) : (
                   <div key={`${due_date.name}-lbl-${index}`} style={containerStyles}>
                     <Link
-                      to={`/responses/${due_date.id}`}
+                      to={`/assignments/${assignmentId}/responses/${due_date.map_id}${
+                        due_date.editable ? "" : `?version=${due_date.id}`
+                      }`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className={styles.deadlineLink}

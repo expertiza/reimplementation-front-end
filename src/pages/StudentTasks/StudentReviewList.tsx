@@ -6,7 +6,7 @@
  *   - StudentTaskDetail "Others' work" link (future)
  *
  * Shows:
- *   1. Summary stat cards (total / completed / in-progress reviews)
+ *   1. Summary stat cards (required / completed / in-progress reviews)
  *   2. Table of all assigned reviews with reviewee team, topic, and status badge
  *   3. "Request a new review" panel for dynamic assignments, with topic picker
  *      when the assignment requires the student to choose a topic.
@@ -15,6 +15,15 @@ import React, { useState, useEffect, useCallback } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import axiosClient from "utils/axios_client";
 import styles from "./StudentReviewList.module.css";
+
+interface ReviewVersion {
+  response_id: number;
+  round: number | null;
+  updated_at: string;
+}
+
+const versionLabel = ({ round, updated_at }: ReviewVersion): string =>
+  [round && `Round ${round}`, new Date(updated_at).toLocaleString()].filter(Boolean).join(" – ");
 
 interface ReviewEntry {
   mapping_id: number;
@@ -25,6 +34,8 @@ interface ReviewEntry {
   status: "not_started" | "in_progress" | "completed";
   submission_updated: boolean;
   for_calibration: boolean;
+  round: number | null;
+  previous_versions: ReviewVersion[];
 }
 
 interface ReviewListData {
@@ -34,6 +45,9 @@ interface ReviewListData {
   is_dynamic: boolean;
   can_choose_topic_to_review: boolean;
   topics_assigned_by_bidding: boolean;
+  num_reviews_required: number | null;
+  num_review_rounds: number;
+  can_request_review: boolean;
   num_reviews_total: number;
   num_reviews_completed: number;
   num_reviews_in_progress: number;
@@ -169,6 +183,9 @@ const StudentReviewList: React.FC = () => {
 
   const {
     assignment_name,
+    num_reviews_required,
+    num_review_rounds,
+    can_request_review,
     num_reviews_total,
     num_reviews_completed,
     num_reviews_in_progress,
@@ -176,9 +193,13 @@ const StudentReviewList: React.FC = () => {
     is_dynamic,
     can_choose_topic_to_review,
   } = listData;
+  // An empty column is noise, even when the assignment has topics nobody here signed up for.
+  const showTopics = reviews.some((r) => r.topic_name);
   const num_not_started = num_reviews_total - num_reviews_completed - num_reviews_in_progress;
 
-  const actionLabel = (status: ReviewEntry["status"]) => {
+  const actionLabel = ({ status, previous_versions }: ReviewEntry) => {
+    // Reviewed before, but a new round or resubmission calls for another version.
+    if (status === "not_started" && previous_versions.length > 0) return "Update";
     switch (status) {
       case "completed":
         return "View";
@@ -198,8 +219,8 @@ const StudentReviewList: React.FC = () => {
       {/* Stat cards */}
       <div className={styles.stats}>
         <div className={styles.statCard}>
-          <div className={styles.statNum}>{num_reviews_total}</div>
-          <div className={styles.statLabel}>Total</div>
+          <div className={styles.statNum}>{num_reviews_required ?? "—"}</div>
+          <div className={styles.statLabel}>Required</div>
         </div>
         <div className={`${styles.statCard} ${styles.statCardCompleted}`}>
           <div className={styles.statNum}>{num_reviews_completed}</div>
@@ -224,7 +245,7 @@ const StudentReviewList: React.FC = () => {
             <tr>
               <th>#</th>
               <th>Team</th>
-              <th>Topic</th>
+              {showTopics && <th>Topic</th>}
               <th>Status</th>
               <th>Action</th>
             </tr>
@@ -234,7 +255,7 @@ const StudentReviewList: React.FC = () => {
               <tr key={r.mapping_id}>
                 <td>{idx + 1}</td>
                 <td>{r.reviewee_team_name ?? "—"}</td>
-                <td>{r.topic_name ?? "—"}</td>
+                {showTopics && <td>{r.topic_name ?? "—"}</td>}
                 <td>
                   <span className={`${styles.badge} ${statusBadgeClass(r.status)}`}>
                     {statusLabel(r.status)}
@@ -245,8 +266,19 @@ const StudentReviewList: React.FC = () => {
                     to={`/assignments/${assignmentId}/responses/${r.mapping_id}`}
                     className={styles.actionLink}
                   >
-                    {actionLabel(r.status)}
+                    {actionLabel(r)}
+                    {r.round && num_review_rounds > 1 && ` (Round ${r.round})`}
                   </Link>
+                  {r.previous_versions.map((v) => (
+                    <div key={v.response_id}>
+                      <Link
+                        to={`/assignments/${assignmentId}/responses/${r.mapping_id}?version=${v.response_id}`}
+                        className={styles.versionLink}
+                      >
+                        {versionLabel(v)}
+                      </Link>
+                    </div>
+                  ))}
                 </td>
               </tr>
             ))}
@@ -254,12 +286,10 @@ const StudentReviewList: React.FC = () => {
         </table>
       )}
 
-      {/* Dynamic assignment: request a new review */}
-      {is_dynamic && (
+      {/* Dynamic assignment: request a new review, until the allowed number is reached */}
+      {is_dynamic && can_request_review && (
         <div className={styles.requestSection}>
           <div className={styles.requestInner}>
-            <h2>Request a new review</h2>
-
             {!showPicker ? (
               <button
                 className={styles.btnPrimary}

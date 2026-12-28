@@ -82,6 +82,7 @@ const QuestionnaireForm = ({
     "Text area",
     "Text field",
     "Grid",
+    "Upload file",
   ];
 
   const finalItemTypes =

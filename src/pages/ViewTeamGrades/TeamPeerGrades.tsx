@@ -32,6 +32,7 @@ import React, { useEffect, useState } from "react";
 import ReviewTableRow from "./ReviewTableRow";
 import RoundSelector from "./RoundSelector";
 import axiosClient from "../../utils/axios_client";
+import ReviewFiles from "../Responses/ReviewFiles";
 import {
   calculateAverages,
   normalizeReviewDataArray,
@@ -82,6 +83,8 @@ const TeamPeerGrades: React.FC = () => {
   const [currentRound, setCurrentRound] = useState<number>(-1);
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
   const [roundsData, setRoundsData] = useState<RoundRow[][] | null>(null);
+  // Per round, the review maps behind the "Review N" columns.
+  const [reviewMapIds, setReviewMapIds] = useState<number[][]>([]);
 
   // Get assignment ID from URL query parameter, default to 1
   const assignmentIdFromUrl = searchParams.get("assignmentId");
@@ -127,6 +130,15 @@ const TeamPeerGrades: React.FC = () => {
           .sort()
           .map((k) => backendRoundsObj[k]);
         setRoundsData(convertBackendRoundArray(orderedRounds));
+        // Each cell names its review map; a round's first scored row lists them in column order.
+        setReviewMapIds(
+          orderedRounds.map(
+            (rows: unknown[]) =>
+              (rows.find(Array.isArray) as { map_id: number }[] | undefined)?.map(
+                (a) => a.map_id
+              ) ?? []
+          )
+        );
 
         if (res.data.assignment_name) setAssignmentName(res.data.assignment_name);
 
@@ -492,6 +504,20 @@ const TeamPeerGrades: React.FC = () => {
             ? "Loading review data..."
             : "No review data available. Please load an assignment."}
         </div>
+      )}
+
+      {/* Files the reviewers attached; a box appears only for reviews that have some. */}
+      {reviewMapIds.map((mapIds, round) =>
+        currentRound === -1 || currentRound === round
+          ? mapIds.map((mapId, i) => (
+              <ReviewFiles
+                key={`${round}-${mapId}`}
+                mapId={mapId}
+                label={`Files from Review ${i + 1} (round ${round + 1})`}
+                readOnly
+              />
+            ))
+          : null
       )}
 
       {(teamGrade || teamComment) && (

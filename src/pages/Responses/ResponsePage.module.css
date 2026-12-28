@@ -284,6 +284,18 @@
   border-radius: 2px;
 }
 
+.fileLink {
+  background: none;
+  border: none;
+  padding: 0 0.25rem;
+  color: #986633;
+  cursor: pointer;
+}
+
+.fileLink:hover {
+  text-decoration: underline;
+}
+
 /* Reviewee's submission, shown above the rubric */
 .submission {
   border-bottom: 1px solid #e0e0e0;
