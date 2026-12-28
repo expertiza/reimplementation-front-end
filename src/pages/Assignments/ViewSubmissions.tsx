@@ -35,9 +35,10 @@ const ViewSubmissions: React.FC = () => {
 
   useEffect(() => {
     if (!id) return;
-    // Clear the previous assignment's teams and errors first. Going from one assignment's
-    // View Submissions URL to another's reuses this component, keeping its state, so without
-    // this the old rows would show until the new list loads and an old error would never clear.
+    // Clear the previous assignment's teams and errors first. If the app navigates from one
+    // assignment's View Submissions page straight to another's (a link, or back/forward),
+    // React Router reuses this component and keeps its state, so without this the old rows
+    // would show until the new list loads and an old error would never clear.
     setTeams(null);
     setError(null);
     setDownloadError(null);
