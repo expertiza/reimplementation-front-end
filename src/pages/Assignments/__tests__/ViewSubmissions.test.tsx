@@ -207,7 +207,7 @@ describe("ViewSubmissions", () => {
     ).toBeInTheDocument();
   });
 
-  // Moving to another assignment while the page stays mounted clears the old error,
+  // Moving to another assignment by editing the URL clears the previous error,
   // so the new assignment's teams show once they load.
   test("clears a failed load when the assignment changes", async () => {
     mockedList.mockRejectedValueOnce(new Error("Not found"));
@@ -223,8 +223,9 @@ describe("ViewSubmissions", () => {
     expect(mockedList).toHaveBeenLastCalledWith("5");
   });
 
-  // While the new assignment loads, the old assignment's rows are gone, so their History
-  // links and downloads can't be used with the new assignment id.
+  // Moving to another assignment by editing the URL hides the previous assignment's teams
+  // while the new ones load, so their History links and downloads can't be used with the
+  // new assignment id.
   test("hides the previous assignment's teams while the next one loads", async () => {
     mockedList.mockResolvedValueOnce([alphaTeam]);
     const { rerender } = renderPage();
