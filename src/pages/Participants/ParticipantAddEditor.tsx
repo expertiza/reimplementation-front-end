@@ -24,7 +24,7 @@ interface IAddParticipantValues {
 
 // Like legacy Expertiza: type a user's login (with suggestions) and pick an authorization
 const ParticipantAddEditor: React.FC = () => {
-  const { assignmentId } = useParams();
+  const { assignmentId, courseId } = useParams();
   const auth = useSelector(
     (state: RootState) => state.authentication,
     (prev, next) => prev.isAuthenticated === next.isAuthenticated
@@ -52,9 +52,9 @@ const ParticipantAddEditor: React.FC = () => {
           .test("user-exists", "User not found", (value) =>
             users.some((u) => u.username === value?.trim())
           ),
-        authorization: Yup.string().required("Required"),
+        authorization: courseId ? Yup.string() : Yup.string().required("Required"),
       }),
-    [users]
+    [users, courseId]
   );
 
   const handleClose = () => navigate("..");
@@ -79,9 +79,11 @@ const ParticipantAddEditor: React.FC = () => {
     const user = users.find((u) => u.username === values.username.trim());
     if (!user) return;
     return addParticipant({
-      url: `/participants/${values.authorization}`,
+      url: courseId ? `/participants/course/${courseId}` : `/participants/${values.authorization}`,
       method: HttpMethod.POST,
-      data: { user_id: user.id, assignment_id: Number(assignmentId) },
+      data: courseId
+        ? { user_id: user.id }
+        : { user_id: user.id, assignment_id: Number(assignmentId) },
     });
   };
 
@@ -125,16 +127,16 @@ const ParticipantAddEditor: React.FC = () => {
                   </datalist>
                   <ErrorMessage name="username" component="div" className="text-danger small" />
                 </div>
-                <FormSelect
-                  controlId="participant-authorization"
-                  name="authorization"
-                  options={authorizationOptions}
-                  inputGroupPrepend={
-                    <InputGroup.Text id="participant-authorization-prep">
-                      Authorization
-                    </InputGroup.Text>
-                  }
-                />
+                {!courseId && (
+                  <FormSelect
+                    controlId="participant-authorization"
+                    name="authorization"
+                    options={authorizationOptions}
+                    inputGroupPrepend={
+                      <InputGroup.Text id="participant-authorization-prep">Role</InputGroup.Text>
+                    }
+                  />
+                )}
                 <Modal.Footer>
                   <Button className="btn btn-md" variant="outline-secondary" onClick={handleClose}>
                     Close

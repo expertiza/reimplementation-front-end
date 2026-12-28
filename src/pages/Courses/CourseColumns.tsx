@@ -157,6 +157,12 @@ export const courseColumns = (
             <GroupDivider />
 
             {/* Group 2: People management */}
+            <ActionIcon
+              src="/assets/icons/add-participant-24.png"
+              alt="Course Participants"
+              title="Add Participant"
+              onClick={() => handleParticipants(row)}
+            />
             <OverlayTrigger overlay={<Tooltip>Create Assignment</Tooltip>}>
               <Button
                 variant="link"

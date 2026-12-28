@@ -133,7 +133,12 @@ const Courses = () => {
     []
   );
   const handleParticipants = useCallback(
-    (row: TRow<UnifiedRow>) => navigate(`/assignments/edit/${row.original.id}/participants`),
+    (row: TRow<UnifiedRow>) =>
+      navigate(
+        row.original.rowType === "course"
+          ? `/courses/${row.original.id}/participants`
+          : `/assignments/edit/${row.original.id}/participants`
+      ),
     [navigate]
   );
   const handleCreateTeams = useCallback(
