@@ -65,8 +65,9 @@ const ViewSubmissions: React.FC = () => {
   // Only show the Topic column when at least one team holds a topic
   const showTopics = !!teams?.some((team) => team.topic);
 
-  // Starts sorted by the first column like the old page: topic, then team name.
-  // Clicking a header re-sorts from there.
+  // Initial row order: by topic, and by team name among teams with the same topic.
+  // Teams without a topic come first. Clicking a sortable header re-sorts by that column,
+  // and clearing the sort returns to this order.
   const sortedTeams = useMemo(
     () =>
       [...(teams ?? [])].sort(

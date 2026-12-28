@@ -126,7 +126,7 @@ describe("ViewSubmissions", () => {
     expect(screen.queryByRole("columnheader", { name: "Topic" })).not.toBeInTheDocument();
   });
 
-  // Like the old page, rows start sorted by topic, then team name in natural order
+  // Rows start sorted by topic (teams without one first), then by team name in natural order
   // ("Team 8" before "Team 16"), whatever order the server sent them in.
   test("starts sorted by topic, then team name", async () => {
     mockedList.mockResolvedValueOnce([
