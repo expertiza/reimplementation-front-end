@@ -35,6 +35,11 @@ const ViewSubmissions: React.FC = () => {
 
   useEffect(() => {
     if (!id) return;
+    // The page stays mounted when only the id in the URL changes, so drop the previous
+    // assignment's rows and errors before loading
+    setTeams(null);
+    setError(null);
+    setDownloadError(null);
     let cancelled = false;
     listAssignmentSubmissions(id)
       .then((data) => {

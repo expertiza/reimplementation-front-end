@@ -10,10 +10,13 @@ vi.mock("../SubmittedContentUtil", async (importOriginal) => ({
   saveTeamFileToDisk: vi.fn(),
 }));
 
+// The URL params, changeable so a test can move the page to another assignment
+const mockParams = vi.hoisted(() => ({ current: { id: "4" } }));
+
 // The page reads the assignment id from the URL and its name from the route loader
 vi.mock("react-router-dom", async (importOriginal) => ({
   ...(await importOriginal<typeof import("react-router-dom")>()),
-  useParams: () => ({ id: "4" }),
+  useParams: () => mockParams.current,
   useLoaderData: () => ({ name: "Program 1" }),
 }));
 
@@ -31,12 +34,13 @@ const alphaTeam: ITeamSubmission = {
 };
 
 // The History links need a router around the page
-const renderPage = () =>
-  render(
-    <MemoryRouter>
-      <ViewSubmissions />
-    </MemoryRouter>
-  );
+// A new element each call, so rerender() actually renders the page again
+const page = () => (
+  <MemoryRouter>
+    <ViewSubmissions />
+  </MemoryRouter>
+);
+const renderPage = () => render(page());
 
 // Team ids in the order the rows are shown, read from each row's History link
 // (the files' nested table has rows too, so counting table rows would not work)
@@ -48,6 +52,7 @@ const teamIdOrder = () =>
 describe("ViewSubmissions", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockParams.current = { id: "4" };
   });
 
   // Happy path: one row per team with its topic, name, members, files and hyperlinks,
@@ -200,5 +205,36 @@ describe("ViewSubmissions", () => {
         /Could not load submissions: You are not allowed to perform this action/
       )
     ).toBeInTheDocument();
+  });
+
+  // Moving to another assignment while the page stays mounted clears the old error,
+  // so the new assignment's teams show once they load.
+  test("clears a failed load when the assignment changes", async () => {
+    mockedList.mockRejectedValueOnce(new Error("Not found"));
+    const { rerender } = renderPage();
+    expect(await screen.findByText(/Could not load submissions: Not found/)).toBeInTheDocument();
+
+    mockedList.mockResolvedValueOnce([alphaTeam]);
+    mockParams.current = { id: "5" };
+    rerender(page());
+
+    expect(await screen.findByText("Team Alpha")).toBeInTheDocument();
+    expect(screen.queryByText(/Could not load submissions/)).not.toBeInTheDocument();
+    expect(mockedList).toHaveBeenLastCalledWith("5");
+  });
+
+  // While the new assignment loads, the old assignment's rows are gone, so their History
+  // links and downloads can't be used with the new assignment id.
+  test("hides the previous assignment's teams while the next one loads", async () => {
+    mockedList.mockResolvedValueOnce([alphaTeam]);
+    const { rerender } = renderPage();
+    expect(await screen.findByText("Team Alpha")).toBeInTheDocument();
+
+    mockedList.mockReturnValueOnce(new Promise(() => {}));
+    mockParams.current = { id: "5" };
+    rerender(page());
+
+    expect(screen.queryByText("Team Alpha")).not.toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "Loading submissions" })).toBeInTheDocument();
   });
 });
