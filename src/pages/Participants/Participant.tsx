@@ -33,7 +33,11 @@ const Participants: React.FC<IModel> = () => {
   const { error, isLoading, data: participantResponse, sendRequest: fetchParticipants } = useAPI();
   const { error: updateError, data: updated, sendRequest: updateAuthorization } = useAPI();
   const { error: copyError, data: copied, sendRequest: copyParticipants } = useAPI();
-  const { data: assignmentResponse, sendRequest: fetchAssignment } = useAPI();
+  const {
+    error: assignmentError,
+    data: assignmentResponse,
+    sendRequest: fetchAssignment,
+  } = useAPI();
   const auth = useSelector(
     (state: RootState) => state.authentication,
     (prev, next) => prev.isAuthenticated === next.isAuthenticated
@@ -48,7 +52,9 @@ const Participants: React.FC<IModel> = () => {
   }>({ visible: false });
 
   useEffect(() => {
-    if (!showDeleteConfirmation.visible && listUrl) fetchParticipants({ url: listUrl });
+    // useAPI keeps each failure in its `error`; the catches only stop unhandled rejections
+    if (!showDeleteConfirmation.visible && listUrl)
+      fetchParticipants({ url: listUrl }).catch(() => {});
   }, [
     fetchParticipants,
     location,
@@ -61,16 +67,20 @@ const Participants: React.FC<IModel> = () => {
 
   // The Mentor column only applies to mentored assignments
   useEffect(() => {
-    if (assignmentId) fetchAssignment({ url: `/assignments/${assignmentId}` });
+    if (assignmentId) fetchAssignment({ url: `/assignments/${assignmentId}` }).catch(() => {});
   }, [assignmentId, fetchAssignment]);
 
-  // Error alert
-  useEffect(() => {
-    const message = error || updateError || copyError;
-    if (message) {
-      dispatch(alertActions.showAlert({ variant: "danger", message }));
-    }
-  }, [error, updateError, copyError, dispatch]);
+  // Error alerts: one effect per request, so an earlier failure cannot mask a later one
+  const showError = useCallback(
+    (message: string | null) => {
+      if (message) dispatch(alertActions.showAlert({ variant: "danger", message }));
+    },
+    [dispatch]
+  );
+  useEffect(() => showError(error), [error, showError]);
+  useEffect(() => showError(assignmentError), [assignmentError, showError]);
+  useEffect(() => showError(updateError), [updateError, showError]);
+  useEffect(() => showError(copyError), [copyError, showError]);
 
   useEffect(() => {
     if (copied) {
@@ -82,7 +92,7 @@ const Participants: React.FC<IModel> = () => {
     copyParticipants({
       url: `/participants/assignment/${assignmentId}/${direction}`,
       method: HttpMethod.POST,
-    });
+    }).catch(() => {});
 
   const onDeleteParticipantHandler = useCallback(
     () => setShowDeleteConfirmation({ visible: false }),
@@ -94,7 +104,7 @@ const Participants: React.FC<IModel> = () => {
       updateAuthorization({
         url: `/participants/${participantId}/${authorization}`,
         method: HttpMethod.PATCH,
-      }),
+      }).catch(() => {}),
     [updateAuthorization]
   );
 
@@ -137,10 +147,10 @@ const Participants: React.FC<IModel> = () => {
             <Col className="d-flex justify-content-end align-items-center gap-2">
               {!courseId && assignmentResponse?.data?.course_id && (
                 <>
-                  <Button variant="outline-secondary" onClick={() => copy("copy_from_course")}>
+                  <Button variant="outline-success" onClick={() => copy("copy_from_course")}>
                     Copy participants from course
                   </Button>
-                  <Button variant="outline-secondary" onClick={() => copy("copy_to_course")}>
+                  <Button variant="outline-success" onClick={() => copy("copy_to_course")}>
                     Copy participants to course
                   </Button>
                 </>
@@ -180,4 +190,10 @@ const Participants: React.FC<IModel> = () => {
   );
 };
 
-export default Participants;
+// Remounts per course or assignment, so rows and buttons never carry over from the last one
+const ParticipantsRoute: React.FC<IModel> = (props) => {
+  const { assignmentId, courseId } = useParams();
+  return <Participants key={courseId ? `course-${courseId}` : assignmentId} {...props} />;
+};
+
+export default ParticipantsRoute;

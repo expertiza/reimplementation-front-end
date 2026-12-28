@@ -241,7 +241,12 @@ function App() {
 
         {
           path: "courses/:courseId/participants",
-          element: <Participants type="courses" id={1} />,
+          element: (
+            <ProtectedRoute
+              element={<Participants type="courses" id={1} />}
+              leastPrivilegeRole={ROLE.TA}
+            />
+          ),
           children: [{ path: "new", element: <ParticipantAddEditor /> }],
         },
 

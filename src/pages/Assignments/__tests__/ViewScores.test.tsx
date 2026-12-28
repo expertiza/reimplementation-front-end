@@ -23,7 +23,7 @@ const api = {
   data: { data: { team_scores: [team("Reviewed", 80), team("Unreviewed", null)] } },
   error: "",
   isLoading: false,
-  sendRequest: vi.fn(),
+  sendRequest: vi.fn().mockResolvedValue(undefined),
 };
 vi.mock("../../../hooks/useAPI", () => ({ default: () => api }));
 
@@ -34,5 +34,12 @@ describe("ViewScores", () => {
     expect(api.sendRequest).toHaveBeenCalledWith({ url: "/grades/1/view_all_scores" });
     expect(screen.getByRole("row", { name: /Reviewed Ann 80% 80% – 80%/ })).toBeInTheDocument();
     expect(screen.getByRole("row", { name: /Unreviewed Ann — — —/ })).toBeInTheDocument();
+  });
+
+  it("handles a failed request, which useAPI rethrows", () => {
+    // vitest fails the run on an unhandled rejection
+    api.sendRequest.mockRejectedValueOnce(new Error("boom"));
+
+    render(<ViewScores />);
   });
 });

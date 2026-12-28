@@ -68,7 +68,8 @@ const ViewScores: React.FC = () => {
   const [showGraph, setShowGraph] = useState(false);
 
   useEffect(() => {
-    fetchScores({ url: `/grades/${id}/view_all_scores` });
+    // useAPI keeps the message in `error`; the catch only stops an unhandled rejection
+    fetchScores({ url: `/grades/${id}/view_all_scores` }).catch(() => {});
   }, [fetchScores, id]);
 
   const rows = useMemo<ScoreRow[]>(
@@ -117,4 +118,7 @@ const ViewScores: React.FC = () => {
   );
 };
 
-export default ViewScores;
+// Remounts per assignment, so one assignment's scores (or a late response) never show under another
+const ViewScoresRoute: React.FC = () => <ViewScores key={useParams().id} />;
+
+export default ViewScoresRoute;
